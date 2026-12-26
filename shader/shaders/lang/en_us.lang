@@ -4,6 +4,7 @@ option.FOG_DISTANCE=Fog Distance
 option.BRIGHTNESS=Brightness
 option.BRIGHTNESS.comment=Turn this up if caves are too dark.
 option.SHINE=Block Shine
+option.SHINE.comment=Go Deep only makes some materials shiny, so this is off for ordinary blocks.
 option.CAVE_COLORS=Cave Colors
 option.CAVE_COLORS.comment=Teal caves near the surface, purple caves deep down.
 option.GO_DEEP_GREENS=Go Deep Greens

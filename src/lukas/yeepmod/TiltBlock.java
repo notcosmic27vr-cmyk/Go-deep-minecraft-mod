@@ -38,13 +38,18 @@ public class TiltBlock extends ShapeBlock {
     private final boolean beam;
 
     public TiltBlock(BlockBehaviour.Properties p, String shape) {
+        this(p, shape, TILTS.get(shape));
+        registerDefaultState(defaultBlockState().setValue(UPRIGHT, false));
+    }
+
+    /** t: {upright shape, "beam" or "plate"}, or null if it can't stand up. */
+    protected TiltBlock(BlockBehaviour.Properties p, String shape, String[] t) {
         super(p, shape);
         flat = cells(shape);
-        String[] t = TILTS.get(shape);
         up = t == null ? null : cells(t[0]);
         beam = t != null && t[1].equals("beam");
         upShapes = t == null ? null : shapes(t[0]);
-        registerDefaultState(defaultBlockState().setValue(UPRIGHT, false));
+        if (t != null) registerDefaultState(defaultBlockState().setValue(UPRIGHT, false));
     }
 
     @Override
@@ -75,7 +80,10 @@ public class TiltBlock extends ShapeBlock {
                 BlockPos q = shift(anchor, cells[i], facing, 1);
                 fits = i == at || (c.getLevel().getBlockState(q).canBeReplaced() && c.getLevel().isInWorldBounds(q));
             }
-            if (fits) return defaultBlockState().setValue(FACING, facing).setValue(UPRIGHT, stand).setValue(PART, at);
+            if (fits) {
+                BlockState s2 = defaultBlockState().setValue(FACING, facing).setValue(part(), at);
+                return stand ? s2.setValue(UPRIGHT, true) : s2;
+            }
         }
         return null;
     }
@@ -83,36 +91,40 @@ public class TiltBlock extends ShapeBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity who, ItemStack stack) {
         int[][] cells = cells(state);
-        int at = state.getValue(PART);
+        int at = state.getValue(part());
         if (at >= cells.length) return;
         BlockPos anchor = shift(pos, cells[at], state.getValue(FACING), -1);
         for (int i = 0; i < cells.length; i++)
-            if (i != at) level.setBlock(shift(anchor, cells[i], state.getValue(FACING), 1), state.setValue(PART, i), 3);
+            if (i != at) level.setBlock(shift(anchor, cells[i], state.getValue(FACING), 1), state.setValue(part(), i), 3);
     }
 
     @Override
     public void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
-        if (!state.getValue(UPRIGHT)) { super.affectNeighborsAfterRemoval(state, level, pos, moved); return; }
+        if (!stands(state)) { super.affectNeighborsAfterRemoval(state, level, pos, moved); return; }
         int[][] cells = cells(state);
-        int at = state.getValue(PART);
+        int at = state.getValue(part());
         if (at >= cells.length) return;
         BlockPos anchor = shift(pos, cells[at], state.getValue(FACING), -1);
         for (int i = 0; i < cells.length; i++) {
             BlockPos q = shift(anchor, cells[i], state.getValue(FACING), 1);
-            if (i != at && level.getBlockState(q) == state.setValue(PART, i)) level.destroyBlock(q, i == 0);
+            if (i != at && level.getBlockState(q) == state.setValue(part(), i)) level.destroyBlock(q, i == 0);
         }
     }
 
     @Override
     public VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext c) {
-        int at = s.getValue(PART);
-        if (upShapes == null || !s.getValue(UPRIGHT) || at >= up.length) return super.getShape(s, level, pos, c);
+        int at = s.getValue(part());
+        if (!stands(s) || at >= up.length) return super.getShape(s, level, pos, c);
         return upShapes[at][s.getValue(FACING).get2DDataValue()];
     }
 
-    private int[][] cells(BlockState s) { return up != null && s.getValue(UPRIGHT) ? up : flat; }
+    boolean tips() { return up != null; }
 
-    private static BlockPos shift(BlockPos p, int[] c, Direction f, int sign) {
+    int[][] cells(BlockState s) { return stands(s) ? up : flat; }
+
+    private boolean stands(BlockState s) { return up != null && s.getValue(UPRIGHT); }
+
+    static BlockPos shift(BlockPos p, int[] c, Direction f, int sign) {
         int[] t = spin(c[0], c[2], f);
         return p.offset(t[0] * sign, c[1] * sign, t[1] * sign);
     }
@@ -129,7 +141,7 @@ public class TiltBlock extends ShapeBlock {
         return r;
     }
 
-    private static VoxelShape[][] shapes(String shape) {
+    static VoxelShape[][] shapes(String shape) {
         String[] parts = shape.split(";");
         VoxelShape[][] r = new VoxelShape[parts.length][4];
         for (int i = 0; i < r.length; i++)

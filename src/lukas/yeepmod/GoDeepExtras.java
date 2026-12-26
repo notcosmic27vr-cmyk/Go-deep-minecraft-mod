@@ -17,6 +17,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
@@ -41,7 +42,7 @@ public class GoDeepExtras implements ModInitializer {
             for (String line; (line = in.readLine()) != null; ) {
                 if (line.isBlank()) continue;
                 String[] f = line.split("\\|", -1);   // name|sound|strength|light|kind|parts|shape|tab
-                Item item = add(f[0], f[1], Float.parseFloat(f[2]), Integer.parseInt(f[3]), f[4], Integer.parseInt(f[5]), f[6]);
+                Item item = add(f[0], f[1], Float.parseFloat(f[2]), Integer.parseInt(f[3]), f[4], Integer.parseInt(f[5]), f[6], f.length > 8 ? f[8] : null);
                 if (f[7].equals("Y")) { if (yeeps != null) yeeps.add(item); }
                 else if (f[7].equals("W")) { if (wood != null) addWood(wood, f[0], item); }
                 else if (tab != null) tab.add(item);
@@ -55,11 +56,26 @@ public class GoDeepExtras implements ModInitializer {
             tables.add(YeepMod.id(n));
         Block boom = BLOCKS.get("boomshroom");
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
-            if (player.isSpectator() || player.isShiftKeyDown()) return InteractionResult.PASS;
+            if (player.isSpectator()) return InteractionResult.PASS;
             BlockPos pos = hit.getBlockPos();
             Block b = level.getBlockState(pos).getBlock();
+            if (Turner.canTurn(b) && player.getItemInHand(hand).getItem() == net.minecraft.world.item.Items.DEBUG_STICK && player.canUseGameMasterBlocks()) {
+                if (!level.isClientSide() && !Turner.turn(level, pos, player.isShiftKeyDown()))
+                    player.sendOverlayMessage(Component.literal("No room to turn that here"));
+                return InteractionResult.SUCCESS;
+            }
+            if (player.isShiftKeyDown()) return InteractionResult.PASS;
             if (tables.contains(BuiltInRegistries.BLOCK.getKey(b))) {
                 if (!level.isClientSide()) openCrafting(player, level, pos, b);
+                return InteractionResult.SUCCESS;
+            }
+            if (b instanceof SizedBlock d && d.isDoor()) {
+                if (!level.isClientSide()) {
+                    boolean open = d.toggle(level, pos, level.getBlockState(pos));
+                    boolean metal = BuiltInRegistries.BLOCK.getKey(b).getPath().matches(".*(iron|key_?card|grate|barred|portcullis|sliding|space|superhero|prison).*");
+                    level.playSound(null, pos, metal ? (open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE)
+                            : (open ? SoundEvents.WOODEN_DOOR_OPEN : SoundEvents.WOODEN_DOOR_CLOSE), SoundSource.BLOCKS, .6f, 1f);
+                }
                 return InteractionResult.SUCCESS;
             }
             if (b == boom) {
@@ -85,23 +101,25 @@ public class GoDeepExtras implements ModInitializer {
         }, Component.translatable(table.getDescriptionId())));
     }
 
-    private static Item add(String name, String sound, float strength, int light, String kind, int parts, String shape) {
+    private static Item add(String name, String sound, float strength, int light, String kind, int parts, String shape, String open) {
         SoundType st = switch (sound) {
             case "metal" -> GoDeepSounds.METAL;
             case "stone" -> GoDeepSounds.STONE;
             case "dirt" -> GoDeepSounds.DIRT;
             case "vegetation" -> GoDeepSounds.GRASS;
+            case "glass" -> GoDeepSounds.GLASS;
             case "pot" -> GoDeepSounds.POT;
             default -> GoDeepSounds.WOOD;
         };
         BlockBehaviour.Properties p = BlockBehaviour.Properties.of().strength(strength).sound(st).noOcclusion();
         if (light > 0) p = p.lightLevel(s -> light);
-        if (kind.equals("plant") || kind.startsWith("torch")) p = p.noCollision();
+        if (kind.contains("plant") || kind.startsWith("torch")) p = p.noCollision();
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, YeepMod.id(name));
         p = p.setId(key);
         String[] k = kind.split(",");
         Block block = switch (k[0]) {
             case "torch", "fire" -> new FlameBlock(p, shape, Double.parseDouble(k[1]), Double.parseDouble(k[2]), Double.parseDouble(k[3]), k[0].equals("fire"));
+            case "sized" -> SizedBlock.make(p, shape, kind.contains("door") ? open : null);
             default -> parts > 8 ? new BigShapeBlock(p, shape) : new TiltBlock(p, shape);
         };
         Registry.register(BuiltInRegistries.BLOCK, key, block);

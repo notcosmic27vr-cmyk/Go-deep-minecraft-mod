@@ -1,0 +1,8 @@
+#version 120
+#define YEEPS
+#define END
+#define NO_SKY
+#define UNLIT
+#define TRANSLUCENT
+#define NO_FOG
+#include "/lib/surface.fsh"

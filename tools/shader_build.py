@@ -1,5 +1,6 @@
-import os,shutil,zipfile
-R='/home/claude/shader/GoDeep-Shader'; S=R+'/shaders/'; shutil.rmtree(R,ignore_errors=True)
+import os,shutil,zipfile,sys
+YEEPS=len(sys.argv)>1 and sys.argv[1]=='yeeps'      # python3 build.py [yeeps]
+R='/home/claude/shader/'+('Yeeps-Shader' if YEEPS else 'GoDeep-Shader'); S=R+'/shaders/'; shutil.rmtree(R,ignore_errors=True)
 def w(p,t): os.makedirs(os.path.dirname(S+p),exist_ok=True); open(S+p,'w').write(t.lstrip('\n'))
 w('lib/common.glsl','''
 // Go Deep look for Minecraft. Colours come from Go Deep 0.1.7's own environment profiles
@@ -7,7 +8,7 @@ w('lib/common.glsl','''
 #define FOG_AMOUNT 1.0 //[0.0 0.25 0.4 0.55 0.7 0.85 1.0]
 #define FOG_DISTANCE 1.0 //[0.5 0.75 1.0 1.5 2.0 3.0]
 #define BRIGHTNESS 1.0 //[0.6 0.8 1.0 1.25 1.5 2.0]
-#define SHINE 1.0 //[0.0 0.5 1.0 1.5 2.0]
+#define SHINE 0.0 //[0.0 0.25 0.5 1.0 1.5 2.0]
 #define CAVE_COLORS
 #define GO_DEEP_GREENS
 #define HELD_LIGHT
@@ -36,7 +37,17 @@ Env mixEnv(Env a, Env b, float t) {
 vec3 toWorld(vec3 v) { return normalize(mat3(gbufferModelViewInverse) * v); }
 
 // One Go Deep metre is two blocks, so every distance is doubled.
-Env getEnv() {
+Env getEnv(float skyLit) {                         // skyLit: how much open sky the surface sees (1 for the sky itself)
+#ifdef YEEPS
+    // Yeeps: always the same flat teal evening, with even light. Colours from its Game scene and suburb skybox.
+    vec3 near = vec3(.129, .290, .329), low = vec3(.161, .361, .404), high = vec3(.102, .231, .267);
+  #ifdef NETHER
+    near = vec3(.290, .150, .160); low = vec3(.420, .200, .190); high = vec3(.180, .100, .130);
+  #elif defined END
+    near = vec3(.170, .140, .290); low = vec3(.230, .190, .380); high = vec3(.100, .090, .190);
+  #endif
+    return Env(near, near, low, high, low, vec3(.200, .420, .460), vec3(1., .960, .880), vec3(.569, .576, .651), 260., 420.);
+#endif
     Env teal = Env(vec3(.161, .305, .284), vec3(.186, .350, .328), vec3(.216, .400, .375), vec3(.161, .305, .284), vec3(.216, .400, .375),
         vec3(.216, .400, .375), vec3(1., .949, .851), vec3(.298, .400, .600) * 1.10, 100., 150.);
     Env purple = Env(vec3(.222, .186, .434), vec3(.473, .292, .925), vec3(.666, .290, .708), vec3(.222, .186, .434), vec3(.666, .290, .708),
@@ -60,7 +71,8 @@ Env getEnv() {
     Env e = mixEnv(night, dusk, smoothstep(-.16, -.01, h));
     e = mixEnv(e, day, smoothstep(.03, .28, h));
   #ifdef CAVE_COLORS
-    float under = (1. - smoothstep(.05, .5, float(eyeBrightnessSmooth.y) / 240.)) * (1. - smoothstep(62., 90., cameraPosition.y));
+    // only a real cave: no sky light on you, and never for anything out in the open (towers, windows, flat worlds)
+    float under = (1. - smoothstep(.0, .14, float(eyeBrightnessSmooth.y) / 240.)) * (1. - smoothstep(62., 90., cameraPosition.y)) * (1. - smoothstep(.0, .3, skyLit));
     e = mixEnv(e, mixEnv(purple, teal, smoothstep(-24., 16., cameraPosition.y)), under);
   #endif
     return e;
@@ -78,8 +90,12 @@ vec3 applyFog(vec3 c, vec3 pos, Env e) {
     vec3 f = mix(lin(e.fogNear), lin(e.fogMid), smoothstep(0., .5, t));
     f = mix(f, lin(e.fogFar), smoothstep(.45, 1., t));
     // matched to Go Deep screenshots: about 70% at 25 m, a solid silhouette soon after
-    float x = d / detail, a = 1. - exp(-pow(x * 1.5, 1.4));
-    a = max(a, smoothstep(.9, 1.8, x));
+    #ifdef YEEPS
+    float x = d / end, a = smoothstep(.35, 1.05, x) * .85;       // Yeeps rooms are clear, only the far edge fades
+#else
+    float x = d / detail, a = 1. - exp(-pow(x * 1.7, 1.3));
+    a = max(a, smoothstep(.8, 1.6, x));
+#endif
     a *= isEyeInWater == 0 ? FOG_AMOUNT : 1.;
     c = mix(c, f, a);
     if (isEyeInWater == 0) c = mix(c, lin(e.hor), smoothstep(.88, 1., d / max(far, 48.)));   // loaded edge melts into the sky
@@ -149,17 +165,22 @@ void main() {
     vec4 c = texture2D(gtexture, tc) * col;
 #endif
 #ifndef TRANSLUCENT
+  #ifdef BLOCKS
+    if (c.a < .4) discard;
+    c.a = 1.;                                      // leaves are solid or gone: half see-through edges showed the empty sky buffer as white
+  #else
     if (c.a < .1) discard;
+  #endif
 #endif
 #ifdef ENTITY
     c.rgb = mix(c.rgb, entityColor.rgb, entityColor.a);
 #endif
-#if defined BLOCKS && defined GO_DEEP_GREENS
+#if defined BLOCKS && defined GO_DEEP_GREENS && !defined YEEPS
     // grass and leaves: swap Minecraft's yellow-green tint for Go Deep's blue-green
     float leafy = smoothstep(1.05, 1.25, col.g / max(col.r, .01)) * smoothstep(1.05, 1.3, col.g / max(col.b, .01));
     if (mat < 9.5) c.rgb = mix(c.rgb, c.rgb / max(col.rgb, .01) * col.g * vec3(.40, .86, .62), leafy * .85);
 #endif
-    Env e = getEnv();
+    Env e = getEnv(lm.y);
     vec3 al = lin(c.rgb), o;
 #ifdef UNLIT
     o = al;
@@ -170,6 +191,10 @@ void main() {
     vec3 n = vec3(0., 1., 0.);
   #else
     vec3 n = normalize(nor + vec3(0., 1e-5, 0.));
+    #ifdef BLOCKS
+    vec3 g = cross(dFdx(pos), dFdy(pos));          // the face as drawn: modded shapes don't all report theirs
+    if (dot(g, g) > 1e-14) { g = normalize(g); n = dot(g, pos) > 0. ? -g : g; }
+    #endif
   #endif
     vec3 L = toWorld(shadowLightPosition), V = -normalize(pos), sun = vec3(0.);
     float ndl = max(dot(n, L), 0.), sky = lm.y * lm.y, sh = 0.;
@@ -180,33 +205,49 @@ void main() {
     if (sh > 0. && ndl > 0.) sh *= shadowAt(pos, n, ndl);
     #endif
     float h = abs(toWorld(sunPosition).y), dayl = smoothstep(-.12, .15, toWorld(sunPosition).y);
-    sun = lin(e.sun) * mix(.30, .85, dayl) * smoothstep(.0, .12, h) * sh;
-    light = sun * ndl + lin(e.amb) * mix(.9, 2.0, dayl) * sky * (.75 + .25 * n.y);
+    sun = lin(e.sun) * mix(.30, .80, dayl) * smoothstep(.0, .12, h) * sh;
+    #ifdef YEEPS
+    sun = lin(e.sun) * .75 * sh; light = sun * ndl + lin(e.amb) * 1.9 * sky * (.78 + .20 * n.y + .06 * abs(n.x));
+    #else
+    light = sun * ndl + lin(e.amb) * mix(.9, 1.9, dayl) * sky * (.70 + .26 * n.y + .06 * abs(n.x));
+    #endif
   #endif
     // cave / minimum light, tinted by the area
     float up = .72 + .28 * n.y + .10 * abs(n.x);
   #ifdef NO_SKY
+    #ifdef YEEPS
+    light += lin(e.amb) * 2.8 * up;
+    #elif defined NETHER
+    light += (lin(e.amb) * .8 + .02) * up;                   // Bear Cave: nearly black until something glows
+    #else
     light += (lin(e.amb) * 1.5 + .05) * up;
+    #endif
   #else
+    #ifdef YEEPS
+    light += lin(e.amb) * 2.6 * up * (1. - .9 * sky);
+    #else
     light += (lin(e.amb) * .75 + .06) * up * (1. - .8 * sky);
+    #endif
   #endif
     float b = lm.x;
   #ifdef HELD_LIGHT
     float held = float(max(heldBlockLightValue, heldBlockLightValue2));
     b = max(b, clamp((held - length(pos)) / 15., 0., 1.));
   #endif
-    vec3 warm = vec3(1., .72, .40) * (b * b * 3.4 + pow(b, 6.) * 1.2);
+    // Go Deep's torch: colour (.886, .707, .522), 10 m reach fading evenly, half strength - a soft pool, not a glare
+    vec3 warm = lin(vec3(.886, .707, .522)) * (pow(b, 1.8) * 1.5 + pow(b, 8.) * .35);
     light += warm + nightVision * .5;
     o = al * light * BRIGHTNESS;
     // Go Deep block shine: warm band highlight plus edge glow (strength .9, fresnel .35, power 3)
   #ifndef PARTICLE
     float nv = max(dot(n, V), 0.), nh = max(dot(n, normalize(L + V)), 0.);
-    float dull = water ? 1. : .22, spec = smoothstep(.5 - .225, .5 + .225, pow(nh, water ? 90. : 24.));
+    // Go Deep masks shine per material: water and glass have it, ground, plants, wood and stone don't
+    float dull = water ? 1. : .22 * SHINE, spec = smoothstep(.5 - .225, .5 + .225, pow(nh, water ? 90. : 24.));
     vec3 shine = vec3(1., .831, .487);
-    o += shine * spec * .9 * dull * sun * ndl * SHINE;
-    o += (al * .8 + .02) * shine * pow(1. - nv, 3.) * .35 * light * SHINE;
+    o += shine * spec * .9 * dull * sun * ndl;
+    o += (al * .8 + .02) * shine * pow(1. - nv, 3.) * .35 * light * (water ? 1. : SHINE);
   #endif
-    if (glow) o = max(o, al * 1.6);
+    if (glow) o = max(o, al * (mat < 20.25 ? 1.6 : 1.));
 #endif
     o = mix(o, 1. - exp(-o * 1.25), .5);           // soft highlights; fog and sky keep their exact colours
 #ifndef NO_FOG
@@ -236,9 +277,24 @@ void main() {
     if (texture2D(depthtex0, uv).r >= 1.) {
         vec4 v = gbufferProjectionInverse * vec4(uv * 2. - 1., 1., 1.);
         vec3 d = toWorld(v.xyz / v.w);
-        Env e = getEnv();
+        Env e = getEnv(1.);
         vec3 s = mix(lin(e.hor), lin(e.top), smoothstep(.05, .95, d.y));
-#if !defined NETHER && !defined END
+#ifdef YEEPS
+  #if !defined NETHER && !defined END
+        // rolling hill shapes, peach diamond stars and a big cream moon
+        float az = atan(d.z, d.x), h1 = .40 + .10 * sin(az * 2. + .8) + .04 * sin(az * 5.), h2 = .10 + .06 * sin(az * 3. + 2.) + .02 * sin(az * 7.);
+        s = lin(d.y > h1 ? e.top : d.y > h2 ? e.fogNear : e.hor);
+        if (d.y > h2 + .04) {
+            vec2 g = vec2(az * 7. , asin(clamp(d.y, -1., 1.)) * 7.), c0 = floor(g), f = g - c0 - .5; float k = hash(c0);
+            f -= (vec2(hash(c0 + 3.1), hash(c0 + 7.7)) - .5) * .6; f.x *= max(cos(asin(clamp(d.y, -1., 1.))), .2);
+            float sz = .028 + .03 * hash(c0 + 1.3);
+            if (k > .62 && abs(f.x) + abs(f.y) < sz) s = lin(k > .88 ? vec3(1., .988, .933) : k > .75 ? vec3(.976, .851, .706) : vec3(.773, .624, .443));
+        }
+        float moon = dot(d, normalize(vec3(.55, .62, -.45)));
+        if (moon > .9905) s = lin(vec3(.965, .878, .624));
+        if (moon > .9905 && dot(d, normalize(vec3(.515, .66, -.45))) > .9925) s = lin(vec3(1., .945, .760));
+  #endif
+#elif !defined NETHER && !defined END
         vec3 S = toWorld(sunPosition);
         float open = smoothstep(.0, .06, d.y), dark = 1. - smoothstep(-.12, .12, S.y);
         // stars: little squares
@@ -294,7 +350,7 @@ P={'gbuffers_basic':'NO_TEXTURE PARTICLE UNLIT','gbuffers_textured':'PARTICLE','
 'gbuffers_beaconbeam':'UNLIT TRANSLUCENT','gbuffers_spidereyes':'UNLIT TRANSLUCENT ENTITY','gbuffers_armor_glint':'UNLIT TRANSLUCENT NO_FOG'}
 for d,x in (('',''),('world-1/','NETHER NO_SKY'),('world1/','END NO_SKY')):
     def f(n,lib,defs=''):
-        for e in ('vsh','fsh'): w(f'{d}{n}.{e}','#version 120\n'+''.join(f'#define {k}\n' for k in (x+' '+defs).split())+f'#include "/lib/{lib}.{e}"\n')
+        for e in ('vsh','fsh'): w(f'{d}{n}.{e}','#version 120\n'+''.join(f'#define {k}\n' for k in (('YEEPS ' if YEEPS else '')+x+' '+defs).split())+f'#include "/lib/{lib}.{e}"\n')
     for n,k in P.items(): f(n,'surface',k)
     f('deferred','sky'); f('gbuffers_skybasic','none'); f('gbuffers_skytextured','none')
     if not d: f('shadow','shadowpass')
@@ -321,6 +377,7 @@ option.FOG_DISTANCE=Fog Distance
 option.BRIGHTNESS=Brightness
 option.BRIGHTNESS.comment=Turn this up if caves are too dark.
 option.SHINE=Block Shine
+option.SHINE.comment=Go Deep only makes some materials shiny, so this is off for ordinary blocks.
 option.CAVE_COLORS=Cave Colors
 option.CAVE_COLORS.comment=Teal caves near the surface, purple caves deep down.
 option.GO_DEEP_GREENS=Go Deep Greens

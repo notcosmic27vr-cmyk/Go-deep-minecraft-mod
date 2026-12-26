@@ -3,7 +3,7 @@
 #define FOG_AMOUNT 1.0 //[0.0 0.25 0.4 0.55 0.7 0.85 1.0]
 #define FOG_DISTANCE 1.0 //[0.5 0.75 1.0 1.5 2.0 3.0]
 #define BRIGHTNESS 1.0 //[0.6 0.8 1.0 1.25 1.5 2.0]
-#define SHINE 1.0 //[0.0 0.5 1.0 1.5 2.0]
+#define SHINE 0.0 //[0.0 0.25 0.5 1.0 1.5 2.0]
 #define CAVE_COLORS
 #define GO_DEEP_GREENS
 #define HELD_LIGHT
@@ -32,7 +32,17 @@ Env mixEnv(Env a, Env b, float t) {
 vec3 toWorld(vec3 v) { return normalize(mat3(gbufferModelViewInverse) * v); }
 
 // One Go Deep metre is two blocks, so every distance is doubled.
-Env getEnv() {
+Env getEnv(float skyLit) {                         // skyLit: how much open sky the surface sees (1 for the sky itself)
+#ifdef YEEPS
+    // Yeeps: always the same flat teal evening, with even light. Colours from its Game scene and suburb skybox.
+    vec3 near = vec3(.129, .290, .329), low = vec3(.161, .361, .404), high = vec3(.102, .231, .267);
+  #ifdef NETHER
+    near = vec3(.290, .150, .160); low = vec3(.420, .200, .190); high = vec3(.180, .100, .130);
+  #elif defined END
+    near = vec3(.170, .140, .290); low = vec3(.230, .190, .380); high = vec3(.100, .090, .190);
+  #endif
+    return Env(near, near, low, high, low, vec3(.200, .420, .460), vec3(1., .960, .880), vec3(.569, .576, .651), 260., 420.);
+#endif
     Env teal = Env(vec3(.161, .305, .284), vec3(.186, .350, .328), vec3(.216, .400, .375), vec3(.161, .305, .284), vec3(.216, .400, .375),
         vec3(.216, .400, .375), vec3(1., .949, .851), vec3(.298, .400, .600) * 1.10, 100., 150.);
     Env purple = Env(vec3(.222, .186, .434), vec3(.473, .292, .925), vec3(.666, .290, .708), vec3(.222, .186, .434), vec3(.666, .290, .708),
@@ -56,7 +66,8 @@ Env getEnv() {
     Env e = mixEnv(night, dusk, smoothstep(-.16, -.01, h));
     e = mixEnv(e, day, smoothstep(.03, .28, h));
   #ifdef CAVE_COLORS
-    float under = (1. - smoothstep(.05, .5, float(eyeBrightnessSmooth.y) / 240.)) * (1. - smoothstep(62., 90., cameraPosition.y));
+    // only a real cave: no sky light on you, and never for anything out in the open (towers, windows, flat worlds)
+    float under = (1. - smoothstep(.0, .14, float(eyeBrightnessSmooth.y) / 240.)) * (1. - smoothstep(62., 90., cameraPosition.y)) * (1. - smoothstep(.0, .3, skyLit));
     e = mixEnv(e, mixEnv(purple, teal, smoothstep(-24., 16., cameraPosition.y)), under);
   #endif
     return e;
@@ -74,8 +85,12 @@ vec3 applyFog(vec3 c, vec3 pos, Env e) {
     vec3 f = mix(lin(e.fogNear), lin(e.fogMid), smoothstep(0., .5, t));
     f = mix(f, lin(e.fogFar), smoothstep(.45, 1., t));
     // matched to Go Deep screenshots: about 70% at 25 m, a solid silhouette soon after
-    float x = d / detail, a = 1. - exp(-pow(x * 1.5, 1.4));
-    a = max(a, smoothstep(.9, 1.8, x));
+    #ifdef YEEPS
+    float x = d / end, a = smoothstep(.35, 1.05, x) * .85;       // Yeeps rooms are clear, only the far edge fades
+#else
+    float x = d / detail, a = 1. - exp(-pow(x * 1.7, 1.3));
+    a = max(a, smoothstep(.8, 1.6, x));
+#endif
     a *= isEyeInWater == 0 ? FOG_AMOUNT : 1.;
     c = mix(c, f, a);
     if (isEyeInWater == 0) c = mix(c, lin(e.hor), smoothstep(.88, 1., d / max(far, 48.)));   // loaded edge melts into the sky

@@ -13,9 +13,24 @@ void main() {
     if (texture2D(depthtex0, uv).r >= 1.) {
         vec4 v = gbufferProjectionInverse * vec4(uv * 2. - 1., 1., 1.);
         vec3 d = toWorld(v.xyz / v.w);
-        Env e = getEnv();
+        Env e = getEnv(1.);
         vec3 s = mix(lin(e.hor), lin(e.top), smoothstep(.05, .95, d.y));
-#if !defined NETHER && !defined END
+#ifdef YEEPS
+  #if !defined NETHER && !defined END
+        // rolling hill shapes, peach diamond stars and a big cream moon
+        float az = atan(d.z, d.x), h1 = .40 + .10 * sin(az * 2. + .8) + .04 * sin(az * 5.), h2 = .10 + .06 * sin(az * 3. + 2.) + .02 * sin(az * 7.);
+        s = lin(d.y > h1 ? e.top : d.y > h2 ? e.fogNear : e.hor);
+        if (d.y > h2 + .04) {
+            vec2 g = vec2(az * 7. , asin(clamp(d.y, -1., 1.)) * 7.), c0 = floor(g), f = g - c0 - .5; float k = hash(c0);
+            f -= (vec2(hash(c0 + 3.1), hash(c0 + 7.7)) - .5) * .6; f.x *= max(cos(asin(clamp(d.y, -1., 1.))), .2);
+            float sz = .028 + .03 * hash(c0 + 1.3);
+            if (k > .62 && abs(f.x) + abs(f.y) < sz) s = lin(k > .88 ? vec3(1., .988, .933) : k > .75 ? vec3(.976, .851, .706) : vec3(.773, .624, .443));
+        }
+        float moon = dot(d, normalize(vec3(.55, .62, -.45)));
+        if (moon > .9905) s = lin(vec3(.965, .878, .624));
+        if (moon > .9905 && dot(d, normalize(vec3(.515, .66, -.45))) > .9925) s = lin(vec3(1., .945, .760));
+  #endif
+#elif !defined NETHER && !defined END
         vec3 S = toWorld(sunPosition);
         float open = smoothstep(.0, .06, d.y), dark = 1. - smoothstep(-.12, .12, S.y);
         // stars: little squares
