@@ -20,7 +20,7 @@ Fog, brightness, shine, shadows and cave colors can be changed in the pack's set
 
 1. Install Fabric Loader 0.20.1 or newer and Fabric API for Minecraft 26.3.
 2. Put `releases/yeepmod-1.15.0.jar` in your `mods` folder.
-3. Optional: put `releases/GoDeep-Textures-26.3-CTM-v4.zip` in your `resourcepacks` folder.
+3. Optional: put `releases/GoDeep-Textures-26.3-CTM-v5.zip` in your `resourcepacks` folder.
 
 ## New in 1.15.0
 
@@ -34,7 +34,7 @@ Fog, brightness, shine, shadows and cave colors can be changed in the pack's set
 
 Tested with simulated placing against Minecraft 26.2 code, not yet in the 26.3 game.
 
-## Textures v4
+## Textures v5
 
 ![Grass, dirt, rock, cobblestone and smooth stone](grass-and-rock.png)
 
