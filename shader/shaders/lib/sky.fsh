@@ -14,8 +14,7 @@ void main() {
         vec4 v = gbufferProjectionInverse * vec4(uv * 2. - 1., 1., 1.);
         vec3 d = toWorld(v.xyz / v.w);
         Env e = getEnv();
-        vec3 s = mix(lin(e.fogFar), lin(e.hor), smoothstep(-.02, .10, d.y));
-        s = mix(s, lin(e.top), pow(clamp(d.y / .65, 0., 1.), .75));
+        vec3 s = mix(lin(e.hor), lin(e.top), smoothstep(.05, .95, d.y));
 #if !defined NETHER && !defined END
         vec3 S = toWorld(sunPosition);
         float open = smoothstep(.0, .06, d.y), dark = 1. - smoothstep(-.12, .12, S.y);
@@ -39,7 +38,7 @@ void main() {
         if (d.y > .02) {
             vec2 p = d.xz / d.y * 9. + cameraPosition.xz * .012 + frameTimeCounter * .03;
             float k = cloudAt(p) * smoothstep(.05, .22, d.y);
-            s = mix(s, lin(e.cloud) * (1.1 - .12 * cell(p / 5.)), k * .85);
+            s = mix(s, lin(e.cloud), k * .95);
         }
 #endif
         if (isEyeInWater == 1) s = lin(vec3(.149, .401, .467));

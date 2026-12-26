@@ -34,6 +34,11 @@ void main() {
 #ifdef ENTITY
     c.rgb = mix(c.rgb, entityColor.rgb, entityColor.a);
 #endif
+#if defined BLOCKS && defined GO_DEEP_GREENS
+    // grass and leaves: swap Minecraft's yellow-green tint for Go Deep's blue-green
+    float leafy = smoothstep(1.05, 1.25, col.g / max(col.r, .01)) * smoothstep(1.05, 1.3, col.g / max(col.b, .01));
+    if (mat < 9.5) c.rgb = mix(c.rgb, c.rgb / max(col.rgb, .01) * col.g * vec3(.40, .86, .62), leafy * .85);
+#endif
     Env e = getEnv();
     vec3 al = lin(c.rgb), o;
 #ifdef UNLIT
@@ -55,8 +60,8 @@ void main() {
     if (sh > 0. && ndl > 0.) sh *= shadowAt(pos, n, ndl);
     #endif
     float h = abs(toWorld(sunPosition).y), dayl = smoothstep(-.12, .15, toWorld(sunPosition).y);
-    sun = lin(e.sun) * mix(.35, 1.45, dayl) * smoothstep(.0, .12, h) * sh;
-    light = sun * ndl + lin(e.amb) * mix(.8, 2.1, dayl) * sky * (.75 + .25 * n.y);
+    sun = lin(e.sun) * mix(.30, .85, dayl) * smoothstep(.0, .12, h) * sh;
+    light = sun * ndl + lin(e.amb) * mix(.9, 2.0, dayl) * sky * (.75 + .25 * n.y);
   #endif
     // cave / minimum light, tinted by the area
     float up = .72 + .28 * n.y + .10 * abs(n.x);
@@ -83,6 +88,7 @@ void main() {
   #endif
     if (glow) o = max(o, al * 1.6);
 #endif
+    o = mix(o, 1. - exp(-o * 1.25), .5);           // soft highlights; fog and sky keep their exact colours
 #ifndef NO_FOG
     o = applyFog(o, pos, e);
 #endif

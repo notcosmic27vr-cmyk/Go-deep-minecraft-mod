@@ -4,11 +4,12 @@ def w(p,t): os.makedirs(os.path.dirname(S+p),exist_ok=True); open(S+p,'w').write
 w('lib/common.glsl','''
 // Go Deep look for Minecraft. Colours come from Go Deep 0.1.7's own environment profiles
 // (Env_Surface_Cycle_*, Env_Biome0, Env_Biome1); the shader code itself is a remake.
-#define FOG_AMOUNT 0.85 //[0.0 0.25 0.4 0.55 0.7 0.85 1.0]
+#define FOG_AMOUNT 1.0 //[0.0 0.25 0.4 0.55 0.7 0.85 1.0]
 #define FOG_DISTANCE 1.0 //[0.5 0.75 1.0 1.5 2.0 3.0]
 #define BRIGHTNESS 1.0 //[0.6 0.8 1.0 1.25 1.5 2.0]
 #define SHINE 1.0 //[0.0 0.5 1.0 1.5 2.0]
 #define CAVE_COLORS
+#define GO_DEEP_GREENS
 #define HELD_LIGHT
 #define SHADOWS
 #ifdef NO_SKY
@@ -37,9 +38,9 @@ vec3 toWorld(vec3 v) { return normalize(mat3(gbufferModelViewInverse) * v); }
 // One Go Deep metre is two blocks, so every distance is doubled.
 Env getEnv() {
     Env teal = Env(vec3(.161, .305, .284), vec3(.186, .350, .328), vec3(.216, .400, .375), vec3(.161, .305, .284), vec3(.216, .400, .375),
-        vec3(.216, .400, .375), vec3(1., .949, .851), vec3(.298, .400, .600) * 1.10, 64., 128.);
+        vec3(.216, .400, .375), vec3(1., .949, .851), vec3(.298, .400, .600) * 1.10, 100., 150.);
     Env purple = Env(vec3(.222, .186, .434), vec3(.473, .292, .925), vec3(.666, .290, .708), vec3(.222, .186, .434), vec3(.666, .290, .708),
-        vec3(.666, .290, .708), vec3(.785, .684, 1.), vec3(.497, .300, .896), 64., 96.);
+        vec3(.666, .290, .708), vec3(.785, .684, 1.), vec3(.497, .300, .896), 90., 130.);
 #if defined NETHER
     // Bear Cave profile: Go Deep's warm, dark one
     return Env(vec3(.099, .068, .055), vec3(.149, .098, .087), vec3(.230, .130, .096), vec3(.099, .068, .055), vec3(.230, .130, .096),
@@ -76,15 +77,16 @@ vec3 applyFog(vec3 c, vec3 pos, Env e) {
     float t = clamp(d / end, 0., 1.);
     vec3 f = mix(lin(e.fogNear), lin(e.fogMid), smoothstep(0., .5, t));
     f = mix(f, lin(e.fogFar), smoothstep(.45, 1., t));
-    float x = d / detail, a = 1. - exp(-x * x * 1.1);
+    // matched to Go Deep screenshots: about 70% at 25 m, a solid silhouette soon after
+    float x = d / detail, a = 1. - exp(-pow(x * 1.5, 1.4));
+    a = max(a, smoothstep(.9, 1.8, x));
     a *= isEyeInWater == 0 ? FOG_AMOUNT : 1.;
-    a = max(a, smoothstep(.8, 1., t));
     c = mix(c, f, a);
+    if (isEyeInWater == 0) c = mix(c, lin(e.hor), smoothstep(.88, 1., d / max(far, 48.)));   // loaded edge melts into the sky
     return mix(c, vec3(0.), blindness * smoothstep(1., 6., d));
 }
 
 vec3 finish(vec3 c, vec2 frag) {
-    c = mix(c, 1. - exp(-c * 1.25), .5);           // soft highlights
     return gam(c) + (hash(frag) - .5) / 255.;      // dither hides fog banding
 }
 ''')
@@ -152,6 +154,11 @@ void main() {
 #ifdef ENTITY
     c.rgb = mix(c.rgb, entityColor.rgb, entityColor.a);
 #endif
+#if defined BLOCKS && defined GO_DEEP_GREENS
+    // grass and leaves: swap Minecraft's yellow-green tint for Go Deep's blue-green
+    float leafy = smoothstep(1.05, 1.25, col.g / max(col.r, .01)) * smoothstep(1.05, 1.3, col.g / max(col.b, .01));
+    if (mat < 9.5) c.rgb = mix(c.rgb, c.rgb / max(col.rgb, .01) * col.g * vec3(.40, .86, .62), leafy * .85);
+#endif
     Env e = getEnv();
     vec3 al = lin(c.rgb), o;
 #ifdef UNLIT
@@ -173,8 +180,8 @@ void main() {
     if (sh > 0. && ndl > 0.) sh *= shadowAt(pos, n, ndl);
     #endif
     float h = abs(toWorld(sunPosition).y), dayl = smoothstep(-.12, .15, toWorld(sunPosition).y);
-    sun = lin(e.sun) * mix(.35, 1.45, dayl) * smoothstep(.0, .12, h) * sh;
-    light = sun * ndl + lin(e.amb) * mix(.8, 2.1, dayl) * sky * (.75 + .25 * n.y);
+    sun = lin(e.sun) * mix(.30, .85, dayl) * smoothstep(.0, .12, h) * sh;
+    light = sun * ndl + lin(e.amb) * mix(.9, 2.0, dayl) * sky * (.75 + .25 * n.y);
   #endif
     // cave / minimum light, tinted by the area
     float up = .72 + .28 * n.y + .10 * abs(n.x);
@@ -201,6 +208,7 @@ void main() {
   #endif
     if (glow) o = max(o, al * 1.6);
 #endif
+    o = mix(o, 1. - exp(-o * 1.25), .5);           // soft highlights; fog and sky keep their exact colours
 #ifndef NO_FOG
     o = applyFog(o, pos, e);
 #endif
@@ -229,8 +237,7 @@ void main() {
         vec4 v = gbufferProjectionInverse * vec4(uv * 2. - 1., 1., 1.);
         vec3 d = toWorld(v.xyz / v.w);
         Env e = getEnv();
-        vec3 s = mix(lin(e.fogFar), lin(e.hor), smoothstep(-.02, .10, d.y));
-        s = mix(s, lin(e.top), pow(clamp(d.y / .65, 0., 1.), .75));
+        vec3 s = mix(lin(e.hor), lin(e.top), smoothstep(.05, .95, d.y));
 #if !defined NETHER && !defined END
         vec3 S = toWorld(sunPosition);
         float open = smoothstep(.0, .06, d.y), dark = 1. - smoothstep(-.12, .12, S.y);
@@ -254,7 +261,7 @@ void main() {
         if (d.y > .02) {
             vec2 p = d.xz / d.y * 9. + cameraPosition.xz * .012 + frameTimeCounter * .03;
             float k = cloudAt(p) * smoothstep(.05, .22, d.y);
-            s = mix(s, lin(e.cloud) * (1.1 - .12 * cell(p / 5.)), k * .85);
+            s = mix(s, lin(e.cloud), k * .95);
         }
 #endif
         if (isEyeInWater == 1) s = lin(vec3(.149, .401, .467));
@@ -305,7 +312,7 @@ oldHandLight=false
 dynamicHandLight=true
 shadowTranslucent=false
 sliders=FOG_AMOUNT FOG_DISTANCE BRIGHTNESS SHINE shadowDistance shadowMapResolution
-screen=FOG_AMOUNT FOG_DISTANCE BRIGHTNESS SHINE CAVE_COLORS HELD_LIGHT SHADOWS <empty> shadowMapResolution shadowDistance
+screen=FOG_AMOUNT FOG_DISTANCE BRIGHTNESS SHINE CAVE_COLORS GO_DEEP_GREENS HELD_LIGHT SHADOWS shadowMapResolution shadowDistance
 ''')
 w('lang/en_us.lang','''
 option.FOG_AMOUNT=Fog Amount
@@ -316,6 +323,8 @@ option.BRIGHTNESS.comment=Turn this up if caves are too dark.
 option.SHINE=Block Shine
 option.CAVE_COLORS=Cave Colors
 option.CAVE_COLORS.comment=Teal caves near the surface, purple caves deep down.
+option.GO_DEEP_GREENS=Go Deep Greens
+option.GO_DEEP_GREENS.comment=Blue-green grass and leaves, like Go Deep.
 option.HELD_LIGHT=Held Light
 option.HELD_LIGHT.comment=Torches and lanterns light the area around you while you hold them.
 option.SHADOWS=Shadows

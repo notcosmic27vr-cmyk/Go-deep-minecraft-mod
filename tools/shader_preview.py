@@ -33,17 +33,17 @@ rng=np.random.default_rng(3)
 def noise(c,v): 
     a=np.clip(np.array(c)+rng.integers(-v,v,(16,16,1)),0,255).astype('u1'); return Image.fromarray(np.broadcast_to(a,(16,16,3)).copy())
 zt=lambda n:Image.open(io.BytesIO(Z.read(f'assets/minecraft/textures/block/{n}.png')))
-T={1:tex(zt('stone')),2:tex(noise((98,158,72),14)),3:tex(noise((134,96,67),12)),4:tex(zt('oak_log')),5:tex(noise((62,118,46),22)),6:tex(zt('oak_planks')),7:tex(zt('cobblestone')),8:tex(noise((40,90,200),6)),9:tex(noise((255,226,150),10))}
-N=128;H=72; W=np.zeros((N,H,N),'u1'); X,Zz=np.meshgrid(range(N),range(N),indexing='ij')
+T={1:tex(zt('stone')),2:tex(noise((165,165,165),14)),3:tex(noise((134,96,67),12)),4:tex(zt('oak_log')),5:tex(noise((135,135,135),24)),6:tex(zt('oak_planks')),7:tex(zt('cobblestone')),8:tex(noise((40,90,200),6)),9:tex(noise((255,226,150),10))}
+N=256;H=72; W=np.zeros((N,H,N),'u1'); X,Zz=np.meshgrid(range(N),range(N),indexing='ij')
 hh=(38+7*np.sin(X/13.)+6*np.cos(Zz/17.+X/40.)+3*np.sin((X+Zz)/6.)).astype(int)
 for y in range(H): W[:,y,:][y<=hh]=1; W[:,y,:][y==hh]=2; W[:,y,:][(y<hh)&(y>hh-4)]=3
 W[:,33:36,:][W[:,33:36,:]==0]=8; W[:,:33,:][(W[:,:33,:]==0)]=1
 W[W[:,:,:]==2]=2
-for i in range(26):
+for i in range(110):
     x,z=rng.integers(6,N-6,2); y=hh[x,z]
     if y<37 or (abs(x-64)<7 and abs(z-64)<9): continue
     W[x-2:x+3,y+4:y+6,z-2:z+3]=5; W[x-1:x+2,y+6:y+8,z-1:z+2]=5; W[x,y+1:y+6,z]=4
-y0=hh[60,40]; W[56:64,y0+1:y0+5,34:42]=6; W[57:63,y0+1:y0+4,35:41]=0; W[59:61,y0+1:y0+3,41]=0; W[55:65,y0+5,33:43]=7
+y0=int(max(hh[54:66,32:44].max(),38)); W[55:65,30:y0+1,33:43]=7; W[56:64,y0+1:y0+5,34:42]=6; W[57:63,y0+1:y0+4,35:41]=0; W[59:61,y0+1:y0+3,41]=0; W[55:65,y0+5,33:43]=7
 xs,ys,zs=np.mgrid[0:N,0:H,0:N]
 cave=(((xs-64)/ (15+4*np.sin(zs/7.)))**2+((ys-14)/ (8+2*np.sin(xs/5.+zs/9.)))**2<1)&(zs>14)&(zs<116); W[cave]=0
 for i in range(40):
@@ -53,6 +53,11 @@ for x,z in ((58,70),(72,56),(62,44),(70,30)):
     ys_=np.nonzero((W[x,:26,z]==0))[0]
     if len(ys_): W[x,ys_[0],z]=9; torch.append((x,ys_[0],z))
 W[61,y0+1,37]=9; torch.append((61,y0+1,37))
+for ix,iy,iz,ir in ((120,56,20,9),(20,60,10,7),(175,52,60,12)):
+    rr=np.sqrt((np.arange(N)[:,None,None]-ix)**2+(np.arange(N)[None,None,:]-iz)**2+0.*np.arange(H)[None,:,None]); hy=np.arange(H)[None,:,None]
+    W[(rr<ir-(iy-hy)*.8)&(hy<=iy)&(hy>iy-ir)]=1; W[(rr<ir)&(hy==iy)]=2
+W[40:90,y0+1:,40:100][np.isin(W[40:90,y0+1:,40:100],(4,5))]=0
+for g in range(60,100): W[56:80,hh[60,g]+1:60,g][np.isin(W[56:80,hh[60,g]+1:60,g],(4,5))]=0
 top=np.where(W.any(1),H-1-np.argmax((W[:,::-1,:]>0)&(W[:,::-1,:]!=5),1),0)
 D=[((1,0,0),[(1,0,1),(1,0,0),(1,1,0),(1,1,1)]),((-1,0,0),[(0,0,0),(0,0,1),(0,1,1),(0,1,0)]),((0,1,0),[(0,1,1),(1,1,1),(1,1,0),(0,1,0)]),((0,-1,0),[(0,0,0),(1,0,0),(1,0,1),(0,0,1)]),((0,0,1),[(0,0,1),(1,0,1),(1,1,1),(0,1,1)]),((0,0,-1),[(1,0,0),(0,0,0),(0,1,0),(1,1,0)])]
 pad=np.pad(W,1); batch={}
@@ -76,7 +81,7 @@ for d,q in D:
             for use in ([ax[0]],[ax[1]],ax):
                 g=f+1+np.array([s[j] if j in use else 0 for j in range(3)]); g=np.clip(g,0,np.array(pad.shape)-1); cnt=cnt+solid[g[:,0],g[:,1],g[:,2]]
             ao[:,i]=1-.17*cnt
-        a=np.zeros((len(c),4,16),'f4'); a[...,:3]=v; a[...,3:6]=d; a[...,6:8]=uv; a[...,8]=np.clip(bl,0,1)[:,None]*240; a[...,9]=sky[:,None]*240; a[...,10:13]=ao[...,None] if m!=8 else 1; a[...,13]=1; a[...,14]=10 if m==8 else 20 if m==9 else 0
+        a=np.zeros((len(c),4,16),'f4'); a[...,:3]=v; a[...,3:6]=d; a[...,6:8]=uv; a[...,8]=np.clip(bl,0,1)[:,None]*240; a[...,9]=sky[:,None]*240; a[...,10:13]=ao[...,None] if m!=8 else 1; a[...,10:13]*=(np.array([121,192,90])/255 if m==2 else np.array([89,174,48])/255 if m==5 else np.ones(3)); a[...,13]=1; a[...,14]=10 if m==8 else 20 if m==9 else 0
         batch.setdefault(m,[]).append(a.reshape(-1,16))
 batch={m:np.concatenate(v) for m,v in batch.items()}; print({m:len(v)//4 for m,v in batch.items()})
 bufs={}
@@ -132,7 +137,8 @@ def shot(cam,dir,ang,yoff=0,eye=240,dim='',held=0,water=0):
     e=glGetError(); assert e==0,e
     return Image.frombytes('RGB',(w,h),glReadPixels(0,0,w,h,GL_RGB,GL_UNSIGNED_BYTE)).transpose(Image.FLIP_TOP_BOTTOM)
 c=(66.5,float(hh[66,88])+6,88.5); dr=(-.12,-.16,-1); cv=(64.5,13.,100.5)
-V=[('Day',shot(c,dr,55)),('Sunset',shot((100.5,58.,70.5),(-1,-.12,.05),173)),('Night',shot(c,(.3,.12,-1),-60)),('Upper caves',shot(cv,(0,-.05,-1),55,eye=0,yoff=20)),('Deep caves (holding a torch)',shot(cv,(0,-.05,-1),55,eye=0,yoff=-50,held=14)),('Nether',shot(cv,(0,-.05,-1),55,eye=0,dim='world-1/'))]
+cp=(74.5,float(max(y0+8,hh[73:77,52:58].max()+4)),55.5); aim=np.array([60.,y0+2.5,38.])-np.array(cp); print(cp,aim)
+V=[('Day',shot(cp,aim,50)),('Sunset',shot((100.5,58.,70.5),(-1,-.12,.05),173)),('Night',shot(cp,aim+np.array([0,3.,0]),-60)),('Upper caves',shot(cv,(0,-.05,-1),55,eye=0,yoff=20)),('Deep caves (holding a torch)',shot(cv,(0,-.05,-1),55,eye=0,yoff=-50,held=14)),('Nether',shot(cv,(0,-.05,-1),55,eye=0,dim='world-1/'))]
 out=Image.new('RGB',(w*2,h*3)); d=ImageDraw.Draw(out)
 from PIL import ImageFont; ft=ImageFont.load_default(26)
 for i,(n,im) in enumerate(V): p=(i%2*w,i//2*h); out.paste(im,p); d.text((p[0]+16,p[1]+12),n,fill='white',font=ft,stroke_width=3,stroke_fill='black')

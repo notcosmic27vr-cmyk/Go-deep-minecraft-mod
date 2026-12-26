@@ -1,10 +1,11 @@
 // Go Deep look for Minecraft. Colours come from Go Deep 0.1.7's own environment profiles
 // (Env_Surface_Cycle_*, Env_Biome0, Env_Biome1); the shader code itself is a remake.
-#define FOG_AMOUNT 0.85 //[0.0 0.25 0.4 0.55 0.7 0.85 1.0]
+#define FOG_AMOUNT 1.0 //[0.0 0.25 0.4 0.55 0.7 0.85 1.0]
 #define FOG_DISTANCE 1.0 //[0.5 0.75 1.0 1.5 2.0 3.0]
 #define BRIGHTNESS 1.0 //[0.6 0.8 1.0 1.25 1.5 2.0]
 #define SHINE 1.0 //[0.0 0.5 1.0 1.5 2.0]
 #define CAVE_COLORS
+#define GO_DEEP_GREENS
 #define HELD_LIGHT
 #define SHADOWS
 #ifdef NO_SKY
@@ -33,9 +34,9 @@ vec3 toWorld(vec3 v) { return normalize(mat3(gbufferModelViewInverse) * v); }
 // One Go Deep metre is two blocks, so every distance is doubled.
 Env getEnv() {
     Env teal = Env(vec3(.161, .305, .284), vec3(.186, .350, .328), vec3(.216, .400, .375), vec3(.161, .305, .284), vec3(.216, .400, .375),
-        vec3(.216, .400, .375), vec3(1., .949, .851), vec3(.298, .400, .600) * 1.10, 64., 128.);
+        vec3(.216, .400, .375), vec3(1., .949, .851), vec3(.298, .400, .600) * 1.10, 100., 150.);
     Env purple = Env(vec3(.222, .186, .434), vec3(.473, .292, .925), vec3(.666, .290, .708), vec3(.222, .186, .434), vec3(.666, .290, .708),
-        vec3(.666, .290, .708), vec3(.785, .684, 1.), vec3(.497, .300, .896), 64., 96.);
+        vec3(.666, .290, .708), vec3(.785, .684, 1.), vec3(.497, .300, .896), 90., 130.);
 #if defined NETHER
     // Bear Cave profile: Go Deep's warm, dark one
     return Env(vec3(.099, .068, .055), vec3(.149, .098, .087), vec3(.230, .130, .096), vec3(.099, .068, .055), vec3(.230, .130, .096),
@@ -72,14 +73,15 @@ vec3 applyFog(vec3 c, vec3 pos, Env e) {
     float t = clamp(d / end, 0., 1.);
     vec3 f = mix(lin(e.fogNear), lin(e.fogMid), smoothstep(0., .5, t));
     f = mix(f, lin(e.fogFar), smoothstep(.45, 1., t));
-    float x = d / detail, a = 1. - exp(-x * x * 1.1);
+    // matched to Go Deep screenshots: about 70% at 25 m, a solid silhouette soon after
+    float x = d / detail, a = 1. - exp(-pow(x * 1.5, 1.4));
+    a = max(a, smoothstep(.9, 1.8, x));
     a *= isEyeInWater == 0 ? FOG_AMOUNT : 1.;
-    a = max(a, smoothstep(.8, 1., t));
     c = mix(c, f, a);
+    if (isEyeInWater == 0) c = mix(c, lin(e.hor), smoothstep(.88, 1., d / max(far, 48.)));   // loaded edge melts into the sky
     return mix(c, vec3(0.), blindness * smoothstep(1., 6., d));
 }
 
 vec3 finish(vec3 c, vec2 frag) {
-    c = mix(c, 1. - exp(-c * 1.25), .5);           // soft highlights
     return gam(c) + (hash(frag) - .5) / 255.;      // dither hides fog banding
 }
