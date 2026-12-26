@@ -82,7 +82,7 @@ public class PartModel implements UnbakedModelDeserializer {
             for (int i = 0; i < q.length && limit > 0; i += 20, limit--) {
                 for (int v = 0; v < 4; v++) {
                     int k = i + v * 5;
-                    float x = q[k] / 2048f - cx, y = q[k + 1] / 2048f - cy, z = q[k + 2] / 2048f - cz;
+                    float x = q[k] / 1024f - cx, y = q[k + 1] / 1024f - cy, z = q[k + 2] / 1024f - cz;
                     // stood up: beams turn onto their end, flat pieces onto their edge
                     if (mode.equals("beam")) { float t = x; x = 1 - y; y = t; }
                     else if (mode.equals("plate")) { float t = y; y = 1 - z; z = t; }

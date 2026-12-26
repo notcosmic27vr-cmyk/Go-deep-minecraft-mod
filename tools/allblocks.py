@@ -134,7 +134,7 @@ def write_sheets():
     cv2.imwrite(A+'textures/block/all_flat.png',im[...,[2,1,0,3]])
 # --------------------------------------------------------------- which blocks, names
 have_gd=set(re.findall(r"\('([\w./]+)','",src)); have_gd={x.split('/')[-1] for x in have_gd}|{'natural_ore_1x1_'+o for o in 'clay coal copper iron lead sand sulfur'.split()}
-have_gd|=set('achievementsBoard craftingTable_tier1 craftingTable_dynamic furnace_tier1 furnace_tier2 warpBeacon_1x1x2 researchTree_main smartStorage_1x6x3 smartStorageInput_1x1x2 smartStorageDispenser_1x1x2 chest_wood_1x1 chest_wood_1x2 chest_bronze_1x2x2 rationsBox_bean_closed rationsBox_bean_open post_1x1 post_1x2 post_1x4 post_1x8 post_corner_1x1 post_cross_1x1 post_end_1x1 crop_wheat_seeds crop_wheat_sprouts crop_wheat_grown farmland_1x1 dirt_1x1 waterRefillStation tagFlagSpawner'.split())
+have_gd|=set('achievementsBoard craftingTable_tier1 craftingTable_dynamic furnace_tier1 furnace_tier2 warpBeacon_1x1x2 researchTree_main smartStorage_1x6x3 smartStorageInput_1x1x2 smartStorageDispenser_1x1x2 chest_wood_1x1 chest_wood_1x2 chest_bronze_1x2x2 rationsBox_bean_closed rationsBox_bean_open post_1x1 post_1x2 post_1x4 post_1x8 post_corner_1x1 post_cross_1x1 post_end_1x1 crop_wheat_seeds crop_wheat_sprouts crop_wheat_grown farmland_1x1 dirt_1x1'.split())
 have_gd|={f'{a}' for a in os.listdir('/dev/null')} if False else set()
 names=json.load(open('/home/claude/w/names.json'))[0]
 fix={'iron':'Iron','chain':'Chain','lushCave':'Lush Cave','mushCave':'Mushroom Cave','mushCaveCave':'Giant Mushroom Cave','posterAtlas0':'','together':'Together','weMine':'We Mine','weNeedYou':'We Need You','sia':'','wood':'Wood','natural':'','surface':'','prop':'','forbidden':'Forbidden','smoothStone':'Smooth Stone','cornerIn':'Inner Corner','cornerOut':'Outer Corner','cornerPyramid':'Corner Pyramid','decoration':'','slope':'Slope','stone':'Stone Brick','wooden':'Wood','trappedWood':'Trapped Wood','ladder':'Ladder','wallpaper0':'Yellow Wallpaper','wallpaper1':'Pink Wallpaper','wallpaper2':'Blue Wallpaper'}
@@ -171,15 +171,34 @@ YP=pickle.load(open('/home/claude/w/yeeps.pkl','rb')); EX=pickle.load(open('/mnt
 X_['vc']=dict(name='vc',shader='Organic',tex={},col={},fl={'_UseVertexColors':'1'})
 for k,sc in {'2x2_cake_Full':2.1,'2x2x2_spaceCrate':1,'1x1_sink':1,'1x1_healthPack_big':1.2,'1x1_ammoCrate':1,'1x1_beaker':1,'1x1_testTubes':1,'1x1_dumbBell':1,'1x1_sprayCan':1}.items():   # meshes no prefab uses
     m=dict(EX.get('ingredients_cake' if 'cake' in k else k) or YP[k]); m['subs']=[np.array(z).reshape(-1,3) for z in m['subs']]; M_['ex'+k]=m; P_['Resources/mapobjects/loose/'+k]=[dict(path=k,on=True,M=np.diag([sc,sc,sc,1.]),R=np.eye(4),mesh='ex'+k,mats=['vc'])]
+# plot stakes, sign and rope, and the islands from the sky: scene objects, not blocks, in the game
+import pickle as _p
+_W='/mnt/user-data/uploads/Go Deep/Minecraft mod/work/'; _k=_p.load(open(_W+'mark.pkl','rb')); _k.update(_p.load(open(_W+'bg.pkl','rb'))[1]); GP,GM,GX=G['gd']; GX['opaque']=next(x for x in GX.values() if x['name']=='Opaque_Atlas.mat')
+plain=next(i for i in range(len(OP)) if OP[i][...,:3].std()<1)
+def rope():
+    n=16; v=[]; t=[]
+    for i in range(n+1):
+        q=i/n; y=max(.016,.16-q*(1-q)); v+=[[(q-.5)*.5,y+.0156*b,.0156*c] for b,c in ((1,1),(1,-1),(-1,-1),(-1,1))]
+    for i in range(n):
+        for j in range(4): a,b,c,d=i*4+j,i*4+(j+1)%4,i*4+4+(j+1)%4,i*4+4+j; t+=[[a,c,b],[a,d,c]]
+    c=(np.array([.992,.973,.949])+.055)/1.055; return dict(v=np.array(v),col=np.tile(np.r_[c**2.4,plain/255],(len(v),1)),uv=None,subs=[np.array(t)])
+LOOSE={'plotMarker_post':('Plot Marker',_k['22392967d95e6824cb3457c9b433b80e'],1),'plotMarker_sign':('Plot Sign',_k['aab14ba034896b646983eb372a2a5bf7'],1),'plotMarker_rope':('Plot Rope',rope(),1)}
+for i,g_ in enumerate(('e0269e3811b1cf64da2979c2547e8da0','440717f9bcd2b3b4f9be07c7f91f1d87','f382994d10b2b464dbf698a3ded39df2')):
+    m=dict(_k[g_]); m['col']=m['col'].copy(); q_=m['col'][:,:3]; m['col'][:,:3]=np.where(q_<=.04045,q_/12.92,((q_+.055)/1.055)**2.4); m['col'][:,3]=plain/255; LOOSE[f'floatingIsland_rock_{i}']=(f'Floating Island {i+1}',m,.49/np.ptp(m['v'],axis=0).max())
+PLACE={}
+for k,(t,m,sc) in LOOSE.items():
+    GM['ex'+k]=m; GP['Blocks/loose/'+k]=[dict(path=k,on=True,M=np.diag([sc,sc,sc,1.]),R=np.eye(4),mesh='ex'+k,mats=['opaque'])]; names[k]=t
+    lo_,hi_=m['v'].min(0)*sc*2,m['v'].max(0)*sc*2; PLACE[k]=(sc,[.5-(lo_[0]+hi_[0])/2,-lo_[1],.5+(lo_[2]+hi_[2])/2])
+_p.dump(PLACE,open('place.pkl','wb'))
 SKIP=r'generatedmapobjectprefabs|ingredientspawners|barrier/|emptyvoid|legacy/|npcSpawner|mobSpawner|Spawner_|_powered$|_staff$|_vip$|teamOnly|forbidden_text|gyatt|asteroidSpawner|wireless|hiddenWire|Passageway|temp lol|deadly'
 rows=[]; seen={}; skipped=collections.Counter(); prev=[]; big=[]; TAG={}
 def quads(faces,info):
-    """polygons -> quads of 4 x (x y z u v), positions 1/2048 block, uv 1/65535"""
+    """polygons -> quads of 4 x (x y z u v), positions 1/1024 block, uv 1/65535"""
     r=[]
     for k,p,u in faces:
         q=place(k,u,info)
         for i in range(1,len(p)-1,2):
-            ix=[0,i,i+1,min(i+2,len(p)-1)]; r.append(np.c_[(p[ix]*2048).round().clip(-32768,32767),(q[ix].clip(0,1)*65535).round()])
+            ix=[0,i,i+1,min(i+2,len(p)-1)]; r.append(np.c_[(p[ix]*1024).round().clip(-32768,32767),(q[ix].clip(0,1)*65535).round()])
     return np.array(r).reshape(-1,4,5)
 def store(name,lists,parts):
     INDEX.append((name,parts,[len(l) for l in lists])); BIN.append(b''.join(np.concatenate([l[...,:3].astype('>i2').astype('>u2'),l[...,3:].astype('>u2')],2).astype('>u2').tobytes() for l in lists))
@@ -206,6 +225,33 @@ def cellof(faces,n):
     if not faces: return np.zeros((0,3),int)
     m=np.array([f[1].mean(0)-1e-3*np.cross(f[1][1]-f[1][0],f[1][2]-f[1][0])/max(1e-9,np.linalg.norm(np.cross(f[1][1]-f[1][0],f[1][2]-f[1][0]))) for f in faces])
     return np.stack([np.clip(np.floor(m[:,0]),0,n[0]-1),np.clip(np.floor(m[:,1]),0,n[1]-1),np.clip(np.floor(m[:,2]),1-n[2],0)],1).astype(int)
+def samples(fs):
+    """points spread over the faces, about 1/12 block apart"""
+    out=[]
+    for _,p,_ in fs:
+        for i in range(1,len(p)-1):
+            a,b,c=p[0],p[i],p[i+1]; n=int(min(14,max(1,np.ceil(max(np.linalg.norm(b-a),np.linalg.norm(c-a),np.linalg.norm(c-b))*12)))); u,v=np.meshgrid(np.arange(n+1)/n,np.arange(n+1)/n); k=u+v<=1.0001; u,v=u[k],v[k]; out.append(a+u[:,None]*(b-a)+v[:,None]*(c-a))
+    return np.concatenate(out) if out else np.zeros((0,3))
+def hit(P):
+    """collision boxes (sixteenths) hugging the points inside one block: up to 8, joined where that adds little empty space"""
+    if not len(P): return ''
+    P=P.clip(0,1); o=(P>=.5)@np.array([1,2,4]); B=[]
+    for k in range(8):
+        q=P[o==k]
+        if len(q):
+            a=np.floor(q.min(0)*16+.01).astype(int); b=np.ceil(q.max(0)*16-.01).astype(int)
+            for j in range(3):
+                if b[j]-a[j]<2: a[j]=max(0,min(14,a[j]-(0 if a[j]==0 else 1))); b[j]=a[j]+2
+            B.append((a,b))
+    vol=lambda q:int(np.prod(q[1]-q[0])); go=True
+    while go and len(B)>1:
+        go=False; best=None
+        for i in range(len(B)):
+            for j in range(i):
+                u=(np.minimum(B[i][0],B[j][0]),np.maximum(B[i][1],B[j][1])); w=vol(u)-vol(B[i])-vol(B[j])
+                if best is None or w<best[0]: best=(w,i,j,u)
+        if best[0]<=max(160,.22*vol(best[3])) or len(B)>6: B=[x for k,x in enumerate(B) if k not in best[1:3]]+[best[3]]; go=True
+    return ' '.join(','.join(map(str,[*a,*b])) for a,b in B)
 def swing(o,T,m,deg):
     a=math.radians(deg); R=np.eye(4); R[0,0]=R[2,2]=math.cos(a); R[0,2]=math.sin(a); R[2,0]=-math.sin(a); return T@R
 def door(path,ps,g):
@@ -235,34 +281,40 @@ def add(name,title,path,ps,g,tab,snd,craft=None):
     if tree or re.search(r'/post|_post_|chain|lattice|flower|foliage|sprig',path) and max(n[0],n[2])<=2 and 'iron_post' not in path: n[0]=n[2]=1
     c=(lo+hi)/2
     if tree: c=np.array([0,c[1],0])
-    if max(n)>16: big.append(name); return
+    huge=re.search('colony_drill|colony_radioTower|mushroom_10x10',path) is not None
+    if max(n)>16 and not huge: big.append(name); return
     plant=re.search(PLANT,path) is not None and not re.search(r'wired|wirePile|wireSpool|mushflat|Antenn',path)
     faces=finish(tidy(raw,n,lo,c)); key=hashlib.md5(b''.join(np.round(np.sort(np.round(p,2).reshape(-1)),2).tobytes()+str(k).encode() for k,p,_ in sorted(faces,key=lambda f:(str(f[0]),tuple(np.round(f[1].mean(0),2)))))).hexdigest()
     if key in seen and not craft: skipped['looks the same as another']+=1; return
     seen[key]=name; cell=cellof(faces,n); occ={tuple(x) for x in cell}
-    if tree: occ={(0,y,0) for y in range(min(n[1],8))}; cell=np.stack([np.zeros(len(cell),int),np.clip(cell[:,1],0,min(n[1],8)-1),np.zeros(len(cell),int)],1)
+    if tree: real=collections.Counter(map(tuple,np.floor(samples(faces)-1e-4).astype(int).tolist())); occ={(0,y,0) for y in range(min(n[1],8))}; cell=np.stack([np.zeros(len(cell),int),np.clip(cell[:,1],0,min(n[1],8)-1),np.zeros(len(cell),int)],1)
+    if huge and not tree:                    # one of a kind and enormous: solid along its main parts only
+        cn=collections.Counter(map(tuple,cell.tolist())); keep=[q for q,_ in cn.most_common(128)]; low=[q for q in cn if q[1]<=2]; keep=(sorted(set(low),key=lambda q:-cn[q])+[q for q in keep if q not in low])[:128]
+        occ=set(keep); K_=np.array(keep); cell=np.array([K_[np.abs(K_-c_).sum(1).argmin()] for c_ in cell])
     if len(occ)>128: big.append(name); return
     parts=sorted(occ|{(0,0,0)},key=lambda q:(q!=(0,0,0),q[1],-q[2],q[0]))
+    if tree:            # the picture hangs on the trunk; leaves and caps get their own solid cells so you can stand on them
+        parts+=[q for q,k in real.most_common(400) if q not in occ and k>=12 and max(map(abs,q))<16 and q[1]>=0][:128-len(parts)]
     keys={k for k,_,_ in raw}; tx,info=sheet(keys)
     if info and len(info[1])>64: big.append(name+'?'); return
     textures={'palette':'yeepmod:block/'+tx,'particle':'yeepmod:block/'+tx}
     NP=len(parts); lists=[]; opens=[]; solid=re.search(r'slope|stair|[rR]ock|/sand|dirt|pyramid|stump|slab|_wooden|sandstone|snowPile',path) is not None and not dr and not plant
     allp=np.concatenate([p[[0,i,i+1]] for _,p,_ in faces for i in range(1,len(p)-1)]).reshape(-1,3,3); spec=[]; oboxes=[]; 
     if dr: fo=finish(tidy(rawo,n,lo,c)); co=cellof(fo,n); oc={tuple(x):0 for x in parts}; arr=np.array(parts); co=np.array([arr[np.abs(arr-x).sum(1).argmin()] for x in co])
+    SP=samples(faces); SC=np.floor(SP-1e-4).astype(int)
+    if not tree: SC=np.stack([SC[:,0].clip(0,n[0]-1),SC[:,1].clip(0,n[1]-1),SC[:,2].clip(1-n[2],0)],1)
     for i,q in enumerate(parts):
         sel=(cell==q).all(1); fs=[f for f,s in zip(faces,sel) if s]
         lists.append(quads(fs,info)); D({'fabric:type':'yeepmod:part','mesh':name,'part':i,'textures':textures},f'models/block/{name}_{i}.json')
-        if tree: bx='' if 'mushflat' in path and 0 else '4,0,4,12,16,12'
-        elif solid: bx=columns(allp,q)
-        else: bx=boxes(np.concatenate([f[1] for f in fs])-np.array(q),1) if fs else ''
+        if solid and not tree: bx=columns(allp,q)
+        else: bx=hit(SP[(SC==q).all(1)]-np.array(q)) if len(SP) else ''
         spec.append(','.join(map(str,q))+':'+bx)
         if dr:
             fs=[f for f,s in zip(fo,(co==q).all(1)) if s]; opens.append(quads(fs,info)); D({'fabric:type':'yeepmod:part','mesh':name,'part':i,'mode':'open','textures':textures},f'models/block/{name}_open_{i}.json')
             # open: only what is still inside this cell blocks you
-            w=[f[1]-np.array(q) for f in fs]; w=[x for x in w if x.min()>-.05 and x.max()<1.05]; b=boxes(np.concatenate(w),1) if w else ''
+            w=[f[1]-np.array(q) for f in fs]; w=[x for x in w if x.min()>-.05 and x.max()<1.05]; b=hit(np.concatenate([samples([(0,x,0)]) for x in w])) if w else ''
             if b:
-                z=list(map(int,b.split(',')))
-                if z[3]-z[0]>=14 and z[4]-z[1]>=14: b=''
+                b=' '.join(c_ for c_ in b.split() if not (lambda z:z[3]-z[0]>=13 and z[4]-z[1]>=13)(list(map(int,c_.split(',')))))
             oboxes.append(b)
     store(name,lists+opens,parts); flatd=np.ptp(allp.reshape(-1,3),axis=0); ctr=(allp.reshape(-1,3).max(0)+allp.reshape(-1,3).min(0))/2
     D({'fabric:type':'yeepmod:part','mesh':name,'part':-1,'textures':textures,'display':disp(flatd,ctr)},f'models/block/{name}_item.json'); D({'model':{'type':'minecraft:model','model':f'yeepmod:block/{name}_item'}},f'items/{name}.json')
@@ -297,7 +349,6 @@ gk=sorted(P,key=lambda k:(order.index(k.split('/')[1]) if k.split('/')[1] in ord
 for k in gk:
     n=k.split('/')[-1]
     if n in have_gd or re.match(r'wood_(pal|plank)',n) or (only and not re.search(only,k)): continue
-    if n.startswith('tagFlag') or n=='newPlayerSupplyCrate_': continue
     add('gd_'+snake(n),nice(n,'gd'),k.replace('Blocks',''),P[k],'gd','G',sound(k,'gd'))
 P=G['y'][0]
 yo=['wooden','brick','carpet','checkboardfloor','hardwoodfloor','rivetedmetal','wallpaper0','wallpaper1','wallpaper2','glass','complexglass']

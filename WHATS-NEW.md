@@ -2,6 +2,37 @@
 
 Newest first. Everything here was tested with scripts, not yet in the real 26.3 game. If something breaks, send `logs/latest.log`.
 
+## December 26, 2026: the map, mod 1.16.2, textures v7, shader updates
+
+![The Go Deep map](go-deep-map.png)
+
+Shader files now have version numbers. Go Deep is v4 and Yeeps is v2.
+
+### Go Deep Map (new)
+- The hub, hills, trees and ten plots from the game's main scene, plus ten caves below.
+- Plots are marked like in the game: small stakes, numbered signs and a cream rope lying on the grass. They sit between blocks, exactly where the game has them.
+- The 54 background islands are the game's own models. They are display objects, so they show at 8 render distance, faded by the haze. You can't stand on them.
+- To remove the stakes, rope, signs and islands: `/kill @e[tag=godeep_map]`
+
+### Mod 1.16.2
+- **The red pot explodes** when broken.
+- **New blocks:** colony drill, radio tower, water refill station, flag spawner, plot stake, plot sign, plot rope and three small floating islands.
+- **Better hitboxes** that follow the shape, like on the cake, drill and trees.
+
+### Textures v7
+- Deepslate is the mushroom biome's stone and tuff is the weaker stone there. The colors are matched by eye.
+- Ores match the stone around them.
+
+### Both shaders
+- Distant leaves no longer look white.
+
+### Go Deep shader v4
+- Cave colors go by how far you are below the ground you last stood on, so they work in normal, superflat and custom worlds. Mushroom colors start about 72 blocks down. You can change that in the shader options.
+- Water is less shiny, and nothing shines in the rain.
+
+### Yeeps shader v2
+- No more shine or sun reflection on anything.
+
 ## December 26, 2026: mod 1.16.0, textures v6, two shaders
 
 ![Some of the new blocks](new-in-1.16.png)

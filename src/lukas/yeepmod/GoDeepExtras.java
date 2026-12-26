@@ -120,7 +120,7 @@ public class GoDeepExtras implements ModInitializer {
         Block block = switch (k[0]) {
             case "torch", "fire" -> new FlameBlock(p, shape, Double.parseDouble(k[1]), Double.parseDouble(k[2]), Double.parseDouble(k[3]), k[0].equals("fire"));
             case "sized" -> SizedBlock.make(p, shape, kind.contains("door") ? open : null);
-            default -> parts > 8 ? new BigShapeBlock(p, shape) : new TiltBlock(p, shape);
+            default -> name.equals("red_pot") ? new BoomPot(p, shape) : parts > 8 ? new BigShapeBlock(p, shape) : new TiltBlock(p, shape);
         };
         Registry.register(BuiltInRegistries.BLOCK, key, block);
         BLOCKS.put(name, block);

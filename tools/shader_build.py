@@ -10,6 +10,7 @@ w('lib/common.glsl','''
 #define BRIGHTNESS 1.0 //[0.6 0.8 1.0 1.25 1.5 2.0]
 #define SHINE 0.0 //[0.0 0.25 0.5 1.0 1.5 2.0]
 #define CAVE_COLORS
+#define MUSHROOM_DEPTH 72 //[40 56 72 90 110 130]
 #define GO_DEEP_GREENS
 #define HELD_LIGHT
 #define SHADOWS
@@ -21,7 +22,8 @@ uniform mat4 gbufferModelView, gbufferModelViewInverse, shadowModelView, shadowP
 uniform vec3 cameraPosition, sunPosition, shadowLightPosition;
 uniform ivec2 eyeBrightnessSmooth;
 uniform int isEyeInWater, heldBlockLightValue, heldBlockLightValue2;
-uniform float far, nightVision, blindness, frameTimeCounter;
+uniform float rainStrength, far, nightVision, blindness, frameTimeCounter;
+uniform float outsideY, beenOutside;                // height where you last stood under open sky (see shaders.properties)
 
 vec3 lin(vec3 c) { return pow(max(c, 0.0), vec3(2.2)); }
 vec3 gam(vec3 c) { return pow(max(c, 0.0), vec3(1.0 / 2.2)); }
@@ -71,18 +73,28 @@ Env getEnv(float skyLit) {                         // skyLit: how much open sky 
     Env e = mixEnv(night, dusk, smoothstep(-.16, -.01, h));
     e = mixEnv(e, day, smoothstep(.03, .28, h));
   #ifdef CAVE_COLORS
-    // only a real cave: no sky light on you, and never for anything out in the open (towers, windows, flat worlds)
-    float under = (1. - smoothstep(.0, .14, float(eyeBrightnessSmooth.y) / 240.)) * (1. - smoothstep(62., 90., cameraPosition.y)) * (1. - smoothstep(.0, .3, skyLit));
-    e = mixEnv(e, mixEnv(purple, teal, smoothstep(-24., 16., cameraPosition.y)), under);
+    // Depth below the ground you last walked on, so caves work in normal, superflat and custom worlds alike.
+    // Only a real cave counts: no sky light on you, some way down, and never for things out in the open.
+    float ground = beenOutside > .5 ? min(outsideY, 130.) : 64., depth = ground - cameraPosition.y;
+    float under = (1. - smoothstep(.0, .14, float(eyeBrightnessSmooth.y) / 240.)) * smoothstep(3., 12., depth) * (1. - smoothstep(.0, .3, skyLit));
+    e = mixEnv(e, mixEnv(teal, purple, smoothstep(float(MUSHROOM_DEPTH) - 14., float(MUSHROOM_DEPTH) + 14., depth)), under);
   #endif
     return e;
 #endif
 }
 
+#ifdef ENTITY
+uniform int entityId;
+#endif
+
 // Go Deep's fog ramp: things lose detail into a dark near colour, then fade up to the far colour.
 vec3 applyFog(vec3 c, vec3 pos, Env e) {
     float d = length(pos);
-    float end = min(e.end * FOG_DISTANCE, max(far, 48.)), detail = min(e.detail * FOG_DISTANCE, end * .7);
+    bool scenery = false;                          // the map's floating islands: far beyond the loaded world, but still seen through the haze
+#ifdef ENTITY
+    scenery = entityId == 100 && d > 60.;
+#endif
+    float end = min(e.end * FOG_DISTANCE, scenery ? 9999. : max(far, 48.)), detail = min(e.detail * FOG_DISTANCE, end * .7);
     if (isEyeInWater == 1) { e.fogNear = vec3(.078, .183, .248); e.fogMid = vec3(.114, .262, .362); e.fogFar = vec3(.149, .401, .467); detail = 20.; end = 56.; }
     if (isEyeInWater == 2) { e.fogNear = e.fogMid = e.fogFar = vec3(.95, .38, .08); detail = 1.; end = 3.; }
     if (isEyeInWater == 3) { e.fogNear = e.fogMid = e.fogFar = vec3(.75, .87, .95); detail = 1.; end = 3.; }
@@ -96,9 +108,10 @@ vec3 applyFog(vec3 c, vec3 pos, Env e) {
     float x = d / detail, a = 1. - exp(-pow(x * 1.7, 1.3));
     a = max(a, smoothstep(.8, 1.6, x));
 #endif
+    if (scenery) a = min(a, .90 + .06 * smoothstep(250., 900., d));
     a *= isEyeInWater == 0 ? FOG_AMOUNT : 1.;
     c = mix(c, f, a);
-    if (isEyeInWater == 0) c = mix(c, lin(e.hor), smoothstep(.88, 1., d / max(far, 48.)));   // loaded edge melts into the sky
+    if (isEyeInWater == 0 && !scenery) c = mix(c, lin(e.hor), smoothstep(.88, 1., d / max(far, 48.)));   // loaded edge melts into the sky
     return mix(c, vec3(0.), blindness * smoothstep(1., 6., d));
 }
 
@@ -242,10 +255,20 @@ void main() {
   #ifndef PARTICLE
     float nv = max(dot(n, V), 0.), nh = max(dot(n, normalize(L + V)), 0.);
     // Go Deep masks shine per material: water and glass have it, ground, plants, wood and stone don't
-    float dull = water ? 1. : .22 * SHINE, spec = smoothstep(.5 - .225, .5 + .225, pow(nh, water ? 90. : 24.));
+  #ifdef YEEPS
+    float dull = 0.;                               // Yeeps has no highlights at all
+  #else
+    float dull = (water ? .3 : .22 * SHINE) * (1. - rainStrength);
+  #endif
+    float spec = smoothstep(.5 - .225, .5 + .225, pow(nh, water ? 90. : 24.));
     vec3 shine = vec3(1., .831, .487);
+  #ifdef YEEPS
+    #define SHEEN 0.
+  #else
+    #define SHEEN (water ? .5 : SHINE)
+  #endif
     o += shine * spec * .9 * dull * sun * ndl;
-    o += (al * .8 + .02) * shine * pow(1. - nv, 3.) * .35 * light * (water ? 1. : SHINE);
+    o += (al * .8 + .02) * shine * pow(1. - nv, 3.) * .35 * light * SHEEN;
   #endif
     if (glow) o = max(o, al * (mat < 20.25 ? 1.6 : 1.));
 #endif
@@ -356,6 +379,7 @@ for d,x in (('',''),('world-1/','NETHER NO_SKY'),('world1/','END NO_SKY')):
     if not d: f('shadow','shadowpass')
 glow='torch wall_torch soul_torch soul_wall_torch copper_torch copper_wall_torch lantern soul_lantern glowstone sea_lantern shroomlight jack_o_lantern end_rod ochre_froglight verdant_froglight pearlescent_froglight fire soul_fire lava flowing_lava'.split()
 w('block.properties','block.10=minecraft:water minecraft:flowing_water\nblock.20='+' '.join('minecraft:'+g for g in glow)+' yeepmod:lantern yeepmod:torch yeepmod:wall_torch\n')
+w('entity.properties','entity.100=minecraft:block_display\n')
 w('shaders.properties','''
 clouds=off
 sun=false
@@ -367,8 +391,11 @@ oldLighting=false
 oldHandLight=false
 dynamicHandLight=true
 shadowTranslucent=false
-sliders=FOG_AMOUNT FOG_DISTANCE BRIGHTNESS SHINE shadowDistance shadowMapResolution
-screen=FOG_AMOUNT FOG_DISTANCE BRIGHTNESS SHINE CAVE_COLORS GO_DEEP_GREENS HELD_LIGHT SHADOWS shadowMapResolution shadowDistance
+blend.gbuffers_terrain=off
+uniform.float.outsideY=smooth(cameraPosition.y, if(eyeBrightness.y >= 200, 25.0, 9000000.0), if(eyeBrightness.y >= 200, 25.0, 9000000.0))
+uniform.float.beenOutside=smooth(if(eyeBrightness.y >= 200, 1.0, 0.0), 1.0, 9000000.0)
+sliders=MUSHROOM_DEPTH FOG_AMOUNT FOG_DISTANCE BRIGHTNESS SHINE shadowDistance shadowMapResolution
+screen=FOG_AMOUNT FOG_DISTANCE BRIGHTNESS SHINE CAVE_COLORS MUSHROOM_DEPTH GO_DEEP_GREENS HELD_LIGHT SHADOWS shadowMapResolution shadowDistance
 ''')
 w('lang/en_us.lang','''
 option.FOG_AMOUNT=Fog Amount
@@ -380,6 +407,8 @@ option.SHINE=Block Shine
 option.SHINE.comment=Go Deep only makes some materials shiny, so this is off for ordinary blocks.
 option.CAVE_COLORS=Cave Colors
 option.CAVE_COLORS.comment=Teal caves near the surface, purple caves deep down.
+option.MUSHROOM_DEPTH=Mushroom Cave Depth
+option.MUSHROOM_DEPTH.comment=How many blocks below the ground caves turn purple. Measured from where you last stood outside.
 option.GO_DEEP_GREENS=Go Deep Greens
 option.GO_DEEP_GREENS.comment=Blue-green grass and leaves, like Go Deep.
 option.HELD_LIGHT=Held Light

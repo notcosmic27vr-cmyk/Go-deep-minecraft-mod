@@ -5,6 +5,7 @@
 #define BRIGHTNESS 1.0 //[0.6 0.8 1.0 1.25 1.5 2.0]
 #define SHINE 0.0 //[0.0 0.25 0.5 1.0 1.5 2.0]
 #define CAVE_COLORS
+#define MUSHROOM_DEPTH 72 //[40 56 72 90 110 130]
 #define GO_DEEP_GREENS
 #define HELD_LIGHT
 #define SHADOWS
@@ -16,7 +17,8 @@ uniform mat4 gbufferModelView, gbufferModelViewInverse, shadowModelView, shadowP
 uniform vec3 cameraPosition, sunPosition, shadowLightPosition;
 uniform ivec2 eyeBrightnessSmooth;
 uniform int isEyeInWater, heldBlockLightValue, heldBlockLightValue2;
-uniform float far, nightVision, blindness, frameTimeCounter;
+uniform float rainStrength, far, nightVision, blindness, frameTimeCounter;
+uniform float outsideY, beenOutside;                // height where you last stood under open sky (see shaders.properties)
 
 vec3 lin(vec3 c) { return pow(max(c, 0.0), vec3(2.2)); }
 vec3 gam(vec3 c) { return pow(max(c, 0.0), vec3(1.0 / 2.2)); }
@@ -66,18 +68,28 @@ Env getEnv(float skyLit) {                         // skyLit: how much open sky 
     Env e = mixEnv(night, dusk, smoothstep(-.16, -.01, h));
     e = mixEnv(e, day, smoothstep(.03, .28, h));
   #ifdef CAVE_COLORS
-    // only a real cave: no sky light on you, and never for anything out in the open (towers, windows, flat worlds)
-    float under = (1. - smoothstep(.0, .14, float(eyeBrightnessSmooth.y) / 240.)) * (1. - smoothstep(62., 90., cameraPosition.y)) * (1. - smoothstep(.0, .3, skyLit));
-    e = mixEnv(e, mixEnv(purple, teal, smoothstep(-24., 16., cameraPosition.y)), under);
+    // Depth below the ground you last walked on, so caves work in normal, superflat and custom worlds alike.
+    // Only a real cave counts: no sky light on you, some way down, and never for things out in the open.
+    float ground = beenOutside > .5 ? min(outsideY, 130.) : 64., depth = ground - cameraPosition.y;
+    float under = (1. - smoothstep(.0, .14, float(eyeBrightnessSmooth.y) / 240.)) * smoothstep(3., 12., depth) * (1. - smoothstep(.0, .3, skyLit));
+    e = mixEnv(e, mixEnv(teal, purple, smoothstep(float(MUSHROOM_DEPTH) - 14., float(MUSHROOM_DEPTH) + 14., depth)), under);
   #endif
     return e;
 #endif
 }
 
+#ifdef ENTITY
+uniform int entityId;
+#endif
+
 // Go Deep's fog ramp: things lose detail into a dark near colour, then fade up to the far colour.
 vec3 applyFog(vec3 c, vec3 pos, Env e) {
     float d = length(pos);
-    float end = min(e.end * FOG_DISTANCE, max(far, 48.)), detail = min(e.detail * FOG_DISTANCE, end * .7);
+    bool scenery = false;                          // the map's floating islands: far beyond the loaded world, but still seen through the haze
+#ifdef ENTITY
+    scenery = entityId == 100 && d > 60.;
+#endif
+    float end = min(e.end * FOG_DISTANCE, scenery ? 9999. : max(far, 48.)), detail = min(e.detail * FOG_DISTANCE, end * .7);
     if (isEyeInWater == 1) { e.fogNear = vec3(.078, .183, .248); e.fogMid = vec3(.114, .262, .362); e.fogFar = vec3(.149, .401, .467); detail = 20.; end = 56.; }
     if (isEyeInWater == 2) { e.fogNear = e.fogMid = e.fogFar = vec3(.95, .38, .08); detail = 1.; end = 3.; }
     if (isEyeInWater == 3) { e.fogNear = e.fogMid = e.fogFar = vec3(.75, .87, .95); detail = 1.; end = 3.; }
@@ -91,9 +103,10 @@ vec3 applyFog(vec3 c, vec3 pos, Env e) {
     float x = d / detail, a = 1. - exp(-pow(x * 1.7, 1.3));
     a = max(a, smoothstep(.8, 1.6, x));
 #endif
+    if (scenery) a = min(a, .90 + .06 * smoothstep(250., 900., d));
     a *= isEyeInWater == 0 ? FOG_AMOUNT : 1.;
     c = mix(c, f, a);
-    if (isEyeInWater == 0) c = mix(c, lin(e.hor), smoothstep(.88, 1., d / max(far, 48.)));   // loaded edge melts into the sky
+    if (isEyeInWater == 0 && !scenery) c = mix(c, lin(e.hor), smoothstep(.88, 1., d / max(far, 48.)));   // loaded edge melts into the sky
     return mix(c, vec3(0.), blindness * smoothstep(1., 6., d));
 }
 

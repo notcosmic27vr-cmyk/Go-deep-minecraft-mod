@@ -106,10 +106,20 @@ void main() {
   #ifndef PARTICLE
     float nv = max(dot(n, V), 0.), nh = max(dot(n, normalize(L + V)), 0.);
     // Go Deep masks shine per material: water and glass have it, ground, plants, wood and stone don't
-    float dull = water ? 1. : .22 * SHINE, spec = smoothstep(.5 - .225, .5 + .225, pow(nh, water ? 90. : 24.));
+  #ifdef YEEPS
+    float dull = 0.;                               // Yeeps has no highlights at all
+  #else
+    float dull = (water ? .3 : .22 * SHINE) * (1. - rainStrength);
+  #endif
+    float spec = smoothstep(.5 - .225, .5 + .225, pow(nh, water ? 90. : 24.));
     vec3 shine = vec3(1., .831, .487);
+  #ifdef YEEPS
+    #define SHEEN 0.
+  #else
+    #define SHEEN (water ? .5 : SHINE)
+  #endif
     o += shine * spec * .9 * dull * sun * ndl;
-    o += (al * .8 + .02) * shine * pow(1. - nv, 3.) * .35 * light * (water ? 1. : SHINE);
+    o += (al * .8 + .02) * shine * pow(1. - nv, 3.) * .35 * light * SHEEN;
   #endif
     if (glow) o = max(o, al * (mat < 20.25 ? 1.6 : 1.));
 #endif
