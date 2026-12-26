@@ -36,13 +36,15 @@ public class GoDeepExtras implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        List<Item> tab = tab();
+        List<Item> tab = tab("GO_DEEP_ITEMS"), yeeps = tab("ITEMS"), wood = tab("WOOD_ITEMS");
         try (var in = new BufferedReader(new InputStreamReader(GoDeepExtras.class.getResourceAsStream("/godeep_blocks.txt"), StandardCharsets.UTF_8))) {
             for (String line; (line = in.readLine()) != null; ) {
                 if (line.isBlank()) continue;
-                String[] f = line.split("\\|", -1);   // name|sound|strength|light|kind|parts|shape
+                String[] f = line.split("\\|", -1);   // name|sound|strength|light|kind|parts|shape|tab
                 Item item = add(f[0], f[1], Float.parseFloat(f[2]), Integer.parseInt(f[3]), f[4], Integer.parseInt(f[5]), f[6]);
-                if (tab != null) tab.add(item);
+                if (f[7].equals("Y")) { if (yeeps != null) yeeps.add(item); }
+                else if (f[7].equals("W")) { if (wood != null) addWood(wood, f[0], item); }
+                else if (tab != null) tab.add(item);
             }
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
@@ -100,7 +102,7 @@ public class GoDeepExtras implements ModInitializer {
         String[] k = kind.split(",");
         Block block = switch (k[0]) {
             case "torch", "fire" -> new FlameBlock(p, shape, Double.parseDouble(k[1]), Double.parseDouble(k[2]), Double.parseDouble(k[3]), k[0].equals("fire"));
-            default -> parts > 8 ? new BigShapeBlock(p, shape) : new ShapeBlock(p, shape);
+            default -> parts > 8 ? new BigShapeBlock(p, shape) : new TiltBlock(p, shape);
         };
         Registry.register(BuiltInRegistries.BLOCK, key, block);
         BLOCKS.put(name, block);
@@ -109,10 +111,18 @@ public class GoDeepExtras implements ModInitializer {
         return Registry.register(BuiltInRegistries.ITEM, ik, item);
     }
 
+    /** Keep each colour's shapes together in the tab. */
+    private static void addWood(List<Item> wood, String name, Item item) {
+        String colour = name.substring(0, name.indexOf("_wooden_") + 8);
+        int at = wood.size();
+        for (int i = 0; i < wood.size(); i++) if (BuiltInRegistries.ITEM.getKey(wood.get(i)).getPath().startsWith(colour)) at = i + 1;
+        wood.add(at, item);
+    }
+
     @SuppressWarnings("unchecked")
-    private static List<Item> tab() {
+    private static List<Item> tab(String name) {
         try {
-            var f = YeepMod.class.getDeclaredField("GO_DEEP_ITEMS");
+            var f = YeepMod.class.getDeclaredField(name);
             f.setAccessible(true);
             return (List<Item>) f.get(null);
         } catch (ReflectiveOperationException e) {
