@@ -114,15 +114,18 @@ public class Machine extends BaseContainerBlockEntity {
         } else {
             int want = 0;                                   // the most heat anything waiting needs
             ItemStack[] to = new ItemStack[done.length];
+            int[] need = new int[done.length];
             for (int i = 0; i < done.length; i++) {
                 ItemStack in = items.get(i);
                 to[i] = in.isEmpty() ? ItemStack.EMPTY : cooked(in, s);
-                if (!to[i].isEmpty() && (needs(in) > kind + 1 || !fits(IN[kind] + i, to[i]))) to[i] = ItemStack.EMPTY;
-                if (!to[i].isEmpty()) want = Math.max(want, needs(in));
+                if (to[i].isEmpty()) continue;
+                need[i] = needs(in);
+                if (need[i] > kind + 1 || !fits(IN[kind] + i, to[i])) to[i] = ItemStack.EMPTY;
+                else want = Math.max(want, need[i]);
             }
             if (want > 0 && (burn <= 0 || heat < want)) dirty |= light(s, pos, want);
             for (int i = 0; i < done.length; i++) {
-                if (to[i].isEmpty() || burn <= 0 || heat < needs(items.get(i))) { if (done[i] > 0) done[i] = to[i].isEmpty() ? 0 : Math.max(0, done[i] - 2); }
+                if (to[i].isEmpty() || burn <= 0 || heat < need[i]) { if (done[i] > 0) done[i] = to[i].isEmpty() ? 0 : Math.max(0, done[i] - 2); }
                 else if (++done[i] >= TIME) {
                     done[i] = 0;
                     items.get(i).shrink(1);
@@ -141,23 +144,24 @@ public class Machine extends BaseContainerBlockEntity {
 
     /** Burns the coolest fuel that is hot enough. */
     private boolean light(ServerLevel s, BlockPos pos, int want) {
-        int best = -1;
+        int best = -1, cool = 0;
         for (int pass = want; pass > 0 && best < 0 && (pass == want || burn <= 0); pass--)
             for (int i = IN[kind] * 2; i < items.size(); i++) {
                 int h = heatOf(items.get(i));
-                if (h >= pass && h <= kind + 1 && (best < 0 || h < heatOf(items.get(best)))) best = i;
+                if (h >= pass && h <= kind + 1 && (best < 0 || h < cool)) { best = i; cool = h; }
             }
         if (best < 0) return false;
         boolean useful = false;
-        for (int i = 0; i < done.length; i++) useful |= !items.get(i).isEmpty() && needs(items.get(i)) <= heatOf(items.get(best));
+        for (int i = 0; i < done.length; i++) useful |= !items.get(i).isEmpty() && needs(items.get(i)) <= cool;
         if (!useful) return false;
-        heat = heatOf(items.get(best));
+        heat = cool;
         burn = TIME;
         items.get(best).shrink(1);
         return true;
     }
 
     private ItemStack mixed() {
+        if (items.get(0).isEmpty() && items.get(1).isEmpty() && items.get(2).isEmpty()) return ItemStack.EMPTY;      // idle, as most are
         Set<String> in = new HashSet<>();
         int n = 0;
         for (int i = 0; i < IN[3]; i++) if (!items.get(i).isEmpty()) { in.add(Tech.id(items.get(i))); n++; }

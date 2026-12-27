@@ -36,7 +36,53 @@ public class PaintedModel extends WrapperBlockStateModel {
     record Pixels(int[] rgb, int w, int h, int mean) {}
     private static final Map<Identifier, Pixels> PIXELS = new ConcurrentHashMap<>();
     private static final Map<BlockState, Integer> MAIN = new ConcurrentHashMap<>();
-    private static final int TEXTURE = -1;
+    /** Paint, taken apart once: chunks are drawn by several threads, so nothing in here may change after it is made. */
+    private static final Map<String, Paint> PAINTS = new ConcurrentHashMap<>();
+    private static final int MOST_PAINTS = 4096, TEXTURE = -1;
+
+    /** from -> to, in the order written; main[i]: from is the block's own main colour. swap: the same as a map, or null if it depends on the block. all: the "*" colour, or null. */
+    record Paint(int[] from, boolean[] main, int[] to, Map<Integer, Integer> swap, Integer all) {
+        static Paint parse(String paint) {
+            String[] parts = paint.split(",");
+            int[] from = new int[parts.length], to = new int[parts.length];
+            boolean[] main = new boolean[parts.length];
+            boolean any = false;
+            int n = 0;
+            Integer all = null;
+            for (String f : parts) {
+                int i = f.indexOf('=');
+                if (i < 0) continue;
+                int c = Integer.parseInt(f.substring(i + 1), 16);
+                String k = f.substring(0, i);
+                if (k.equals("*")) { all = c; continue; }
+                main[n] = k.equals("main");
+                any |= main[n];
+                if (!main[n]) from[n] = Integer.parseInt(k, 16);
+                to[n++] = c;
+            }
+            Paint p = new Paint(java.util.Arrays.copyOf(from, n), main, java.util.Arrays.copyOf(to, n), null, all);
+            return any ? p : new Paint(p.from, main, p.to, p.fill(0), all);
+        }
+
+        boolean needsMain() { return swap == null; }
+
+        /** The colours to swap, filled in the order written. */
+        Map<Integer, Integer> fill(int mainColour) {
+            Map<Integer, Integer> m = new HashMap<>();
+            for (int i = 0; i < to.length; i++) m.put(main[i] ? mainColour : from[i], to[i]);
+            return m;
+        }
+    }
+
+    private static Paint paint(String s) {
+        Paint p = PAINTS.get(s);
+        if (p == null) {
+            p = Paint.parse(s);
+            if (PAINTS.size() >= MOST_PAINTS) PAINTS.clear();
+            PAINTS.put(s, p);
+        }
+        return p;
+    }
 
     PaintedModel(BlockStateModel m) { super(m); }
 
@@ -44,6 +90,7 @@ public class PaintedModel extends WrapperBlockStateModel {
         ModelLoadingPlugin.register(c -> {
             PIXELS.clear();
             MAIN.clear();
+            PAINTS.clear();
             c.modifyBlockModelAfterBake().register((m, x) -> x.state().getBlock() == Painted.block ? new PaintedModel(m) : m);
         });
     }
@@ -70,17 +117,9 @@ public class PaintedModel extends WrapperBlockStateModel {
 
     private static void draw(QuadEmitter e, Painted.Piece p, BlockState s, BlockAndTintGetter level, BlockPos pos, RandomSource random, SpriteFinder sprites, TextureAtlasSprite white) {
         int[] m = Painted.turn(p.turn());
-        Map<Integer, Integer> swap = new HashMap<>();
-        Integer all = null;
-        for (String f : p.paint().split(",")) {
-            int i = f.indexOf('=');
-            if (i < 0) continue;
-            int to = Integer.parseInt(f.substring(i + 1), 16);
-            String from = f.substring(0, i);
-            if (from.equals("*")) all = to;
-            else swap.put(from.equals("main") ? main(s, level, pos, sprites) : Integer.parseInt(from, 16), to);
-        }
-        final Integer every = all;
+        Paint paint = paint(p.paint());
+        Map<Integer, Integer> swap = paint.needsMain() ? paint.fill(main(s, level, pos, sprites)) : paint.swap;
+        Integer every = paint.all;
         e.pushTransform(q -> {
             for (int i = 0; i < 4; i++) {
                 float x = q.x(i) - .5f, y = q.y(i) - .5f, z = q.z(i) - .5f;

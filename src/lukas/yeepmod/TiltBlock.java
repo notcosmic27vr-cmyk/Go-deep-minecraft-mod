@@ -177,8 +177,9 @@ public class TiltBlock extends ShapeBlock {
     private boolean stands(BlockState s) { return up != null && s.getValue(UPRIGHT); }
 
     static BlockPos shift(BlockPos p, int[] c, Direction f, int sign) {
-        int[] t = spin(c[0], c[2], f);
-        return p.offset(t[0] * sign, c[1] * sign, t[1] * sign);
+        int x = c[0], z = c[2];                                   // same as spin, without an array: this runs for every block a chunk draws
+        return p.offset((f == Direction.WEST ? -z : f == Direction.NORTH ? -x : f == Direction.EAST ? z : x) * sign, c[1] * sign,
+                (f == Direction.WEST ? x : f == Direction.NORTH ? -z : f == Direction.EAST ? -x : z) * sign);
     }
 
     /** Same turn the blockstate models use: south is unrotated. */
