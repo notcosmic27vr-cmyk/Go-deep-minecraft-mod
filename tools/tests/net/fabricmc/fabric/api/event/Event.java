@@ -1,0 +1,1 @@
+package net.fabricmc.fabric.api.event; public abstract class Event<T>{public abstract void register(T t);public static <T> Event<T> mk(java.util.List<T> l){return new Event<T>(){public void register(T t){l.add(t);}};}}

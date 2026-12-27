@@ -70,7 +70,7 @@ public class PartModel implements UnbakedModelDeserializer {
         UnbakedGeometry g = (textures, baker, state, name) -> (net.minecraft.client.resources.model.geometry.QuadCollection) (Object) new MeshQuadCollection(new Lazy(shape, part, mode,
                 baker.materials().get(textures.getMaterial("palette"), name),
                 ModelStateHelper.asQuadTransform(state, (SpriteFinderGetter) (Object) baker.materials())));
-        return new CuboidModel(g, null, false, c.deserialize(o.get("display"), ItemTransforms.class), TextureSlots.parseTextureMap(o.getAsJsonObject("textures")), null);
+        return new CuboidModel(g, null, true, c.deserialize(o.get("display"), ItemTransforms.class), TextureSlots.parseTextureMap(o.getAsJsonObject("textures")), null);
     }
 
     /** Fills in quads. part -1 = the whole block, for items. */

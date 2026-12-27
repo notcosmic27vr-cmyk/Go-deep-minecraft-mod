@@ -1,6 +1,7 @@
 package lukas.yeepmod;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -12,6 +13,19 @@ import net.minecraft.world.level.block.state.BlockState;
 /** BigShapeBlock that can hold items: chests, smart storage, furnaces, the mixing table. */
 public class StoreBig extends BigShapeBlock implements EntityBlock {
     public StoreBig(BlockBehaviour.Properties p, String shape) { super(p, shape); }
+
+    @Override public boolean isRandomlyTicking(BlockState s) { return s.getValue(part()) == 0 && TiltBlock.tall(s); }
+    @Override public void randomTick(BlockState s, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource r) { TiltBlock.complete(level, pos, s, part()); }
+    @Override public long getSeed(BlockState s, BlockPos pos) { return TiltBlock.look(s, pos, part()); }
+
+    @Override
+    public void onPlace(BlockState s, Level level, BlockPos pos, BlockState was, boolean moved) {
+        super.onPlace(s, level, pos, was, moved);
+        if (!level.isClientSide() && was.getBlock() != this && isRandomlyTicking(s)) level.scheduleTick(pos, this, 2);
+    }
+
+    @Override
+    public void tick(BlockState s, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource r) { TiltBlock.complete(level, pos, s, part()); }
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState s) {

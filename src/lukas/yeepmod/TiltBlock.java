@@ -135,6 +135,41 @@ public class TiltBlock extends ShapeBlock {
         return upShapes[at][s.getValue(FACING).get2DDataValue()];
     }
 
+    /** A taller object placed by a command or a building tool can end up as its bottom piece alone: grow the rest back where there is room. */
+    static void complete(ServerLevel level, BlockPos pos, BlockState s, net.minecraft.world.level.block.state.properties.IntegerProperty part) {
+        int[][] cells = Turner.cells(s);
+        if (s.getValue(part) != 0 || cells.length < 2) return;
+        for (int i = 1; i < cells.length; i++) {
+            BlockPos q = shift(pos, cells[i], s.getValue(FACING), 1);
+            if (level.isInWorldBounds(q) && level.isLoaded(q) && level.getBlockState(q).isAir()) level.setBlock(q, s.setValue(part, i), 2 | 16);
+        }
+    }
+
+    static boolean tall(BlockState s) {
+        int[][] cells = Turner.cells(s);
+        return cells != null && cells.length > 1;
+    }
+
+    /** Pieces of one object share a look, so its picture never breaks at a seam. */
+    static long look(BlockState s, BlockPos pos, net.minecraft.world.level.block.state.properties.IntegerProperty part) {
+        int[][] cells = Turner.cells(s);
+        int at = s.getValue(part);
+        return net.minecraft.util.Mth.getSeed(at < cells.length ? shift(pos, cells[at], s.getValue(FACING), -1) : pos);
+    }
+
+    @Override public boolean isRandomlyTicking(BlockState s) { return s.getValue(part()) == 0 && TiltBlock.tall(s); }
+    @Override public void randomTick(BlockState s, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource r) { TiltBlock.complete(level, pos, s, part()); }
+    @Override public long getSeed(BlockState s, BlockPos pos) { return TiltBlock.look(s, pos, part()); }
+
+    @Override
+    public void onPlace(BlockState s, Level level, BlockPos pos, BlockState was, boolean moved) {
+        super.onPlace(s, level, pos, was, moved);
+        if (!level.isClientSide() && was.getBlock() != this && isRandomlyTicking(s)) level.scheduleTick(pos, this, 2);
+    }
+
+    @Override
+    public void tick(BlockState s, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource r) { complete(level, pos, s, part()); }
+
     boolean tips() { return up != null; }
 
     int[][] cells(BlockState s) { return stands(s) ? up : flat; }

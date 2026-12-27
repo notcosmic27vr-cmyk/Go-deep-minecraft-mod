@@ -225,8 +225,14 @@ print('hub etc',blocks(G),dict(stat))
 for n,_,L2 in ROOMS: blocks(L2)
 pickle.dump(RES,open('res.pkl','wb')); print('RULE',len(AG),'clear shapes',sum(a_[4]>.02 for a_ in AG),'disagree',[a_ for a_ in AG if a_[1]>.02]); print('turned',sum(turned.values()),dict(turned)); print('with caves',dict(stat),collections.Counter(map(str,bad)).most_common(12))
 # ---- scattered plants the game grows by itself: trees, bushes, flowers and rocks on open ground, away from hub and plots
-rg=np.random.default_rng(11); grass=B(MAT[1]); deco=[('gd_natural_tree_oak_1x1x8_0',3),('gd_natural_tree_pine_1x1x8_0',3),('gd_natural_tree_pine_1x1x10_0',2),('gd_natural_tree_oak_1x1x10_0',2),('gd_natural_sprig_oak_1x1x6_0',4),('gd_natural_sprig_pine_1x1x4_0',4),('gd_natural_surface_bush_common_large_2x2_0',6),('gd_natural_surface_bush_common_medium_1x1_0',10),('gd_natural_surface_bush_common_small_1x1_0',14),('gd_natural_rock_1x1_0',6),('gd_natural_rock_1x1_1',6)]+[(f'gd_natural_foliage2_1x1_{i}',26) for i in range(6)]+[(f'gd_natural_surface_flower_sia_{s}_1x1_0',12) for s in('small','medium','large')]
+rg=np.random.default_rng(11); grass=B(MAT[1]); deco=[('gd_natural_tree_oak_1x1x8_0',3),('gd_natural_tree_pine_1x1x8_0',3),('gd_natural_tree_pine_1x1x10_0',2),('gd_natural_tree_oak_1x1x10_0',2),('gd_natural_sprig_oak_1x1x6_0',4),('gd_natural_sprig_pine_1x1x4_0',4),('gd_natural_surface_bush_common_large_2x2_0',6),('gd_natural_surface_bush_common_medium_1x1_0',10),('gd_natural_surface_bush_common_small_1x1_0',14),('gd_natural_rock_1x1_0',6),('gd_natural_rock_1x1_1',6),('gd_natural_rock_1x1_2',3),('gd_natural_rock_1x1_3',3),('gd_natural_rock_2x2_0',4),('gd_natural_rock_slab_2x2_1',3),('gd_natural_rock_slab_3x2_0',2),('gd_natural_rock_slab_3x2_1',2),('gd_natural_wood_debris_1x2_0',2),('gd_natural_wood_debris_1x2_1',2)]+[(f'gd_natural_foliage2_1x1_{i}',26) for i in range(6)]+[(f'gd_natural_surface_flower_sia_{s}_1x1_0',12) for s in('small','medium','large')]
 deco=[(n,w) for n,w in deco if n in spec]; wt=np.array([w for _,w in deco],float); cnt=0
+ROPE=[(np.array(a)[[0,2]]*[2,-2],np.array(b)[[0,2]]*[2,-2]) for a,b in map(eval,open('ropes.txt'))]
+def rope(x,z):      # blocks to the nearest plot rope
+    p=np.array([x+.5,z+.5]); return min(np.linalg.norm(p-a-np.clip((p-a)@(b-a)/max((b-a)@(b-a),1e-9),0,1)*(b-a)) for a,b in ROPE)
+def flat(name,x,y,z):   # every bottom cell needs ground under it
+    return all(W[y+63,z+R+c[2],x+R+c[0]]!=0 for c in [tuple(map(int,q.split(':')[0].split(','))) for q in spec[name].split('@')[0].split(';')] if c[1]==0)
+inplot=collections.Counter()
 def can(name,x,y,z):
     return all((LEAFY(name) and (c[0] or c[2])) or W[y+64+c[1],z+R+c[2],x+R+c[0]]==0 for c in [tuple(map(int,q.split(':')[0].split(','))) for q in spec[name].split('@')[0].split(';')] if 0<=z+R+c[2]<2*R and 0<=x+R+c[0]<2*R)
 def drop(name,x,y,z,fc='south'):
@@ -237,10 +243,12 @@ for _ in range(3600):
     x,z=rg.integers(-R+3,R-3,2); col=W[:,z+R,x+R]; top=np.where(col>0)[0][-1]; plot=abs(x)<84 and 28<abs(z)<100; hub=math.hypot(x,z)<34
     if col[top]!=grass: continue
     n=deco[rg.choice(len(deco),p=wt/wt.sum())][0]
-    if (plot or hub) : continue
-    if can(n,x,top-63,z): drop(n,x,top-63,z); cnt+=1
+    if hub: continue
+    if plot and rope(x,z)<(4 if 'tree' in n or 'sprig' in n else 3 if 'rock_s' in n or '2x2' in n or 'debris' in n else 1.6): continue        # empty plots grow like the rest, clear of the ropes and signs
+    if ('rock' in n or 'debris' in n) and not flat(n,x,top-63,z): continue
+    if can(n,x,top-63,z): drop(n,x,top-63,z); cnt+=1; inplot[re.sub(r'gd_natural_(surface_)?|_.*','',n)]+=plot
 grow(); cc=mc=0
-print('plants',cnt,'in caves',cc,'mushrooms',mc,{pal[k]:int(v) for k,v in zip(*np.unique(W,return_counts=True)) if pal[k].startswith('minecraft')})
+print('on plots',dict(inplot),'plants',cnt,'in caves',cc,'mushrooms',mc,{pal[k]:int(v) for k,v in zip(*np.unique(W,return_counts=True)) if pal[k].startswith('minecraft')})
 json.dump({n:[c[0]*2,(L[0][1][1,3])*2+Y0,-c[2]*2] for n,c,L in ROOMS},open('rooms.json','w'))
 # ---- plots and islands: display objects using the game's own models, at their exact places (even between blocks) and any size
 PLACE=pickle.load(open('/home/claude/b/place.pkl','rb')); F3=np.diag([1.,1.,-1.]); DISP=[]; TEXT=[]; ISLE=['e0269e3811b1cf64da2979c2547e8da0','440717f9bcd2b3b4f9be07c7f91f1d87','f382994d10b2b464dbf698a3ded39df2']

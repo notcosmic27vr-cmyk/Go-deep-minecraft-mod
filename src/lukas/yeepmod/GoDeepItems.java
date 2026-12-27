@@ -32,11 +32,9 @@ import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ArrowItem;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.CrossbowItem;
-import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
@@ -93,7 +91,7 @@ final class GoDeepItems {
         ToolMaterial m = of(n);
         // the tool helpers set their material's durability, so the game's own number goes on last
         if (n.startsWith("pickaxe")) return new Item(p.pickaxe(m, 1, -2.8f).durability(dur));
-        if (n.startsWith("axe")) return new AxeItem(m, 5.5f, -3f, p) ;
+        if (n.startsWith("axe")) return new Item(p.axe(m, 5.5f, -3f).durability(dur));
         if (n.startsWith("sword")) return new Item(p.sword(m, 3, -2.4f).durability(dur));
         if (n.startsWith("spear")) return new Item((m == WOOD ? p.spear(m, .65f, .7f, .75f, 5, 14, 10, 5.1f, 15, 4.6f)
                 : m == STONE ? p.spear(m, .75f, .82f, .7f, 4.5f, 13, 9, 5.1f, 13.75f, 4.6f) : p.spear(m, .85f, .82f, .65f, 4, 12, 8.25f, 5.1f, 12.5f, 4.6f)).durability(dur));
@@ -123,7 +121,7 @@ final class GoDeepItems {
                     return InteractionResult.SUCCESS;
                 }
             };
-            case "hoe_bronze": return new HoeItem(mat(BlockTags.INCORRECT_FOR_IRON_TOOL, dur, 6.5f, 2, ItemTags.COPPER_TOOL_MATERIALS), -2, -1, p);
+            case "hoe_bronze": return new Item(p.hoe(mat(BlockTags.INCORRECT_FOR_IRON_TOOL, dur, 6.5f, 2, ItemTags.COPPER_TOOL_MATERIALS), -2, -1).durability(dur));
             case "club_wooden": return new Item(p.sword(WOOD, 4, -2.8f).durability(dur));
             case "sledge_hammer": return new Item(p.pickaxe(IRON, 5, -3.3f).durability(dur));
             case "arrow_stone": return new Shaft(p, 2, 0);
@@ -194,7 +192,7 @@ final class GoDeepItems {
                         if (len > 1.5 && len < 80) {
                             Vec3 v = d.scale(Math.min(3.2, .35 + len * .13) / len);
                             o.setDeltaMovement(v.x, v.y + .25 + Math.min(.45, len * .02), v.z);
-                            o.hurtMarked = true;
+                            o.syncVelocity = true;
                             o.resetFallDistance();
                             s.playSound(null, o.blockPosition(), SoundEvents.FISHING_BOBBER_RETRIEVE, SoundSource.PLAYERS, 1f, .7f);
                         }
@@ -311,7 +309,7 @@ final class GoDeepItems {
                     @Override
                     protected void onHitEntity(EntityHitResult hit) {
                         if (level() instanceof ServerLevel w) {
-                            hit.getEntity().invulnerableTime = 0;
+                            hit.getEntity().setInvulnerableTime(0);
                             hit.getEntity().hurtServer(w, damageSources().thrown(this, getOwner()), damage);
                         }
                     }

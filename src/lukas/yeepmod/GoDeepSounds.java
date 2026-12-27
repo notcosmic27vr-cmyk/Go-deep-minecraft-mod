@@ -13,6 +13,9 @@ public final class GoDeepSounds {
             POT = new SoundType(1f, 1f, event("pot_break"), event("stone_hit"), event("stone_hit"), event("stone_hit"), event("stone_hit"));
     public static final SoundEvent BOOM = event("boom"), FIRE = event("fire"), CHEST_OPEN = event("chest_open"), CHEST_CLOSE = event("chest_close"), ZIPLINE = event("zipline");
 
+    /** The hoe sound: 26.3 keeps it in a holder, which YeepMod's own tilling code doesn't know. */
+    public static final SoundEvent HOE_TILL = net.minecraft.sounds.SoundEvents.HOE_TILL.value();
+
     private static SoundType type(String n) {
         SoundEvent hit = event(n + "_hit");
         return new SoundType(1f, 1f, event(n + "_break"), hit, hit, hit, hit);

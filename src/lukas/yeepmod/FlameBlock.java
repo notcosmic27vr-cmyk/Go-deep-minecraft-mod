@@ -36,4 +36,17 @@ public class FlameBlock extends ShapeBlock {
         }
         if (big && r.nextInt(12) == 0) level.playLocalSound(px, py, pz, GoDeepSounds.FIRE, SoundSource.BLOCKS, .5f, 1f, false);
     }
+
+    @Override public boolean isRandomlyTicking(BlockState s) { return s.getValue(part()) == 0 && TiltBlock.tall(s); }
+    @Override public void randomTick(BlockState s, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource r) { TiltBlock.complete(level, pos, s, part()); }
+    @Override public long getSeed(BlockState s, BlockPos pos) { return TiltBlock.look(s, pos, part()); }
+
+    @Override
+    public void onPlace(BlockState s, Level level, BlockPos pos, BlockState was, boolean moved) {
+        super.onPlace(s, level, pos, was, moved);
+        if (!level.isClientSide() && was.getBlock() != this && isRandomlyTicking(s)) level.scheduleTick(pos, this, 2);
+    }
+
+    @Override
+    public void tick(BlockState s, net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource r) { TiltBlock.complete(level, pos, s, part()); }
 }

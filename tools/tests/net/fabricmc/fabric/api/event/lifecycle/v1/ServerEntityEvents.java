@@ -1,0 +1,1 @@
+package net.fabricmc.fabric.api.event.lifecycle.v1; public class ServerEntityEvents{public static final net.fabricmc.fabric.api.event.Event<Load> ENTITY_LOAD=net.fabricmc.fabric.api.event.Event.mk(new java.util.ArrayList<>()); public interface Load{void onLoad(net.minecraft.world.entity.Entity e,net.minecraft.server.level.ServerLevel l);}}

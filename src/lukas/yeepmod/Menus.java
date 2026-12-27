@@ -173,7 +173,7 @@ final class Menus {
             if (s.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
             if (s.getCount() == was.getCount()) return ItemStack.EMPTY;
             slot.onTake(p, s);
-            if (i == 0) p.drop(s, false);
+            if (i == 0) p.drop(s, false, net.minecraft.util.Prediction.PREDICTED);
             return was;
         }
     }

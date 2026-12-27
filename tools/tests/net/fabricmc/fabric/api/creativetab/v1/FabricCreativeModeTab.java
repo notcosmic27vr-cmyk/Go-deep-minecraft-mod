@@ -1,0 +1,1 @@
+package net.fabricmc.fabric.api.creativetab.v1; import net.minecraft.world.item.*; public class FabricCreativeModeTab{public static CreativeModeTab.Builder builder(){return CreativeModeTab.builder(CreativeModeTab.Row.TOP,0);}}

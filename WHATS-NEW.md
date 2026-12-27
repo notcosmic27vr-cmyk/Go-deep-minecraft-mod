@@ -2,6 +2,23 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
+## December 26, 2026: crash fix, mod 1.19.0
+
+**1.17.0 and 1.18.0 crash when Minecraft 26.3 starts. Use 1.19.0 instead.**
+
+### Fixed
+- **The crash at startup.** The tests ran on Minecraft 26.2, but the mod is for 26.3, which removed the axe and hoe code it used. Everything is now built and tested against the real 26.3.
+- **Five other 26.3 crashes**: opening a research tree, tilling with a hoe, the grappling arrow, guns, and dropping items when your inventory is full. Smashing pots gives loot again too.
+- **Blocky lighting.** Mod blocks now use Minecraft's smooth lighting, so light fades across a wall instead of changing at each block.
+- **Half-missing objects**, like a warp beacon with no top. If only the bottom piece of a tall object is placed, the rest grows back if there's room, usually within a minute or so. `brain_infuser` and `megashop` don't do this yet.
+
+### Textures v10
+- Stone, deepslate, smooth stone, cobblestone and mossy cobblestone now repeat every 12 blocks instead of every 3 or 4.
+
+### Map
+- **Empty plots have trees, bushes, flowers and rocks**, using the game's own list of plants. How many is an estimate. They stay clear of the ropes and signs.
+- The new map replaces the old one, so keep your old copy if you built on it.
+
 ## December 26, 2026: research, crafting tables and the news board, mod 1.18.0
 
 ![The news board and a research tree](go-deep-research.png)

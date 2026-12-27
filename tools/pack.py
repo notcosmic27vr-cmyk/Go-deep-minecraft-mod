@@ -13,6 +13,8 @@ assert b.count(o)==1; open(p,'wb').write(b.replace(o,b'\x01'+len(n).to_bytes(2,'
 b=open(p,'rb').read(); a=b'lukas/yeepmod/ShapeBlock'; o=b'\x01'+len(a).to_bytes(2,'big')+a; n=b'lukas/yeepmod/TiltBlock'; assert b.count(o)==1; open(p,'wb').write(b.replace(o,b'\x01'+len(n).to_bytes(2,'big')+n))
 for a,n in ((b'lukas/yeepmod/OpenShapeBlock',b'lukas/yeepmod/StoreChest'),(b'lukas/yeepmod/BigShapeBlock',b'lukas/yeepmod/StoreBig')):      # chests and smart storage hold items
     b=open(p,'rb').read(); o=b'\x01'+len(a).to_bytes(2,'big')+a; assert b.count(o)==1; open(p,'wb').write(b.replace(o,b'\x01'+len(n).to_bytes(2,'big')+n))
+p=J+'/lukas/yeepmod/Tilling.class'; b=open(p,'rb').read(); a=b'net/minecraft/sounds/SoundEvents'; o=b'\x01'+len(a).to_bytes(2,'big')+a; n=b'lukas/yeepmod/GoDeepSounds'; assert b.count(o)==1; open(p,'wb').write(b.replace(o,b'\x01'+len(n).to_bytes(2,'big')+n))      # 26.3 moved the hoe sound
+p=J+'/lukas/yeepmod/MeshModel.class'; b=open(p,'rb').read(); o=b'\x01\x03\xb8'; assert b.count(o)==1; open(p,'wb').write(b.replace(o,b'\x01\x04\xb8'))      # older blocks: soft lighting on (aconst_null, iconst_0 -> iconst_1)
 open(J+'/godeep_tilt.txt','w').write(''.join(f'{k}|{v[0]}|{v[1]}\n' for k,v in json.load(open('tilt.json')).items()))
 # the two oldest boards: their four wood swatches in the game's colours
 import cv2,numpy as np
@@ -149,8 +151,8 @@ ax['values']+=['yeepmod:'+n for n,s in sd.items() if s in('wood','pot')]; json.d
 old=['dark_furnace','sandstone_furnace','smart_storage','smart_storage_input','smart_storage_output','copper_chest','warp_beacon']
 json.dump({'values':['yeepmod:'+n for n,s in sd.items() if s in('metal','stone')]+['yeepmod:'+n for n in old if 'yeepmod:'+n not in ax['values']]},open(T+'pickaxe.json','w'))
 sv=json.load(open(T+'shovel.json')); sv['values']+=['yeepmod:'+n for n,s in sd.items() if s=='dirt']; json.dump(sv,open(T+'shovel.json','w'))
-m=json.load(open(J+'/fabric.mod.json')); m['version']='1.18.0'; m['entrypoints']['main'].append('lukas.yeepmod.GoDeepExtras'); m['entrypoints']['client'].append('lukas.yeepmod.GoDeepClient'); json.dump(m,open(J+'/fabric.mod.json','w'))
-os.makedirs('/mnt/user-data/outputs',exist_ok=True); out='/mnt/user-data/outputs/yeepmod-1.18.0.jar'
+m=json.load(open(J+'/fabric.mod.json')); m['version']='1.19.0'; m['entrypoints']['main'].append('lukas.yeepmod.GoDeepExtras'); m['entrypoints']['client'].append('lukas.yeepmod.GoDeepClient'); json.dump(m,open(J+'/fabric.mod.json','w'))
+os.makedirs('/mnt/user-data/outputs',exist_ok=True); out='/mnt/user-data/outputs/yeepmod-1.19.0.jar'
 z=zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9)
 z.write(J+'/META-INF/MANIFEST.MF','META-INF/MANIFEST.MF')
 for r,_,fs in os.walk(J):

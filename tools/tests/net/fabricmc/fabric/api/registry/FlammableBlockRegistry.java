@@ -1,0 +1,1 @@
+package net.fabricmc.fabric.api.registry; public interface FlammableBlockRegistry{static FlammableBlockRegistry getDefaultInstance(){return (b,x,y)->{};} void add(net.minecraft.world.level.block.Block b,int x,int y);}

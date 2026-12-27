@@ -13,8 +13,8 @@ public class LootPot extends TiltBlock {
     public LootPot(BlockBehaviour.Properties p, String shape) { super(p, shape); }
 
     @Override
-    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state, BlockEntity be, ItemStack tool) {
+    public void playerDestroy(net.minecraft.server.level.ServerLevel level, net.minecraft.server.level.ServerPlayer player, BlockPos pos, BlockState state, BlockEntity be, ItemStack tool) {
         if (player.isShiftKeyDown()) { super.playerDestroy(level, player, pos, state, be, tool); return; }
-        if (level instanceof net.minecraft.server.level.ServerLevel s) for (ItemStack i : Crates.roll("pot_tier0", s.getRandom())) popResource(level, pos, i);
+        for (ItemStack i : Crates.roll("pot_tier0", level.getRandom())) popResource(level, pos, i);
     }
 }

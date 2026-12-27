@@ -157,7 +157,7 @@ final class Crates {
         return ItemStack.EMPTY;
     }
 
-    static void give(Player p, ItemStack s) { if (!p.getInventory().add(s)) p.drop(s, false); }
+    static void give(Player p, ItemStack s) { if (!p.getInventory().add(s)) p.drop(s, false, net.minecraft.util.Prediction.SERVER_ONLY); }
 
     static List<ItemStack> roll(String pool, RandomSource r) {
         List<ItemStack> out = new ArrayList<>();
