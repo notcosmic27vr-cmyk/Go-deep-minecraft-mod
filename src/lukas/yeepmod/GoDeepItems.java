@@ -100,7 +100,7 @@ final class GoDeepItems {
         if (n.startsWith("crafting_hammer")) return new Item(p.stacksTo(1)) {
             @Override
             public InteractionResult use(Level level, Player who, InteractionHand hand) {
-                if (!level.isClientSide()) GoDeepExtras.openCrafting(who, level, this);
+                if (!level.isClientSide()) Menus.craft(who, Math.min(4, n.charAt(n.length() - 1) - '0'), Component.translatable(getDescriptionId()), p2 -> p2.isHolding(this));
                 return InteractionResult.SUCCESS;
             }
         };

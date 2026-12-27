@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -23,7 +24,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
-import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
@@ -55,9 +55,10 @@ public class GoDeepExtras implements ModInitializer {
         GoDeepItems.register();
         Store.register(block("wooden_chest"), block("large_wooden_chest"), block("copper_chest"), block("smart_storage"));
 
-        Set<net.minecraft.resources.Identifier> tables = new HashSet<>();
-        for (String n : new String[]{"stone_crafting_table", "primitive_crafting_table", "crafting_table_tier2", "crafting_table_tier3", "crafting_table_tier4"})
-            tables.add(YeepMod.id(n));
+        Machine.register(block("sandstone_furnace"), block("dark_furnace"), block("furnace_tier3"), block("mixing_table"));
+        Menus.register();
+        PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, be) -> { if (level instanceof ServerLevel s) Tech.broke(s, player, state.getBlock()); });
+        List<String> tables = List.of("primitive_crafting_table", "stone_crafting_table", "crafting_table_tier2", "crafting_table_tier3", "crafting_table_tier4");
         Block boom = BLOCKS.get("boomshroom");
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
             if (player.isSpectator()) return InteractionResult.PASS;
@@ -69,8 +70,10 @@ public class GoDeepExtras implements ModInitializer {
                 return InteractionResult.SUCCESS;
             }
             if (player.isShiftKeyDown()) return InteractionResult.PASS;
-            if (tables.contains(BuiltInRegistries.BLOCK.getKey(b))) {
-                if (!level.isClientSide()) openCrafting(player, level, pos, b);
+            boolean ours = BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("yeepmod");
+            String name = Crates.id(b);
+            if (ours && (tables.contains(name) || name.equals("research_tree") || name.startsWith("block_cutter_tier") || Machine.kind(b) >= 0)) {
+                if (level instanceof ServerLevel s) station(s, pos, b, player, tables.indexOf(name));
                 return InteractionResult.SUCCESS;
             }
             if (Crates.handles(b)) {
@@ -105,22 +108,22 @@ public class GoDeepExtras implements ModInitializer {
 
     private static Block block(String n) { return BuiltInRegistries.BLOCK.getValue(YeepMod.id(n)); }
 
-    /** Crafting hammers: a crafting table in your hand. */
-    static void openCrafting(Player player, Level level, Item hammer) {
-        player.openMenu(new SimpleMenuProvider((id, inv, p) -> new CraftingMenu(id, inv, ContainerLevelAccess.create(level, player.blockPosition())) {
+    /** Opens the window that belongs to this block. */
+    private static void station(ServerLevel level, BlockPos pos, Block b, Player player, int tier) {
+        java.util.function.Predicate<Player> near = who -> level.getBlockState(pos).getBlock() == b
+                && who.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) <= 64;
+        Component title = Component.translatable(b.getDescriptionId());
+        if (tier >= 0) Menus.craft(player, tier, title, near);
+        else if (Machine.kind(b) >= 0) {
+            net.minecraft.world.level.block.state.BlockState s = level.getBlockState(pos);
+            int[][] cells = Turner.cells(s);
+            int part = s.getValue(((ShapeBlock) b).part());
+            if (part < cells.length && level.getBlockEntity(TiltBlock.shift(pos, cells[part], s.getValue(ShapeBlock.FACING), -1)) instanceof Machine m) player.openMenu(m);
+        } else if (Crates.id(b).equals("research_tree")) Menus.research(player, title, near);
+        else player.openMenu(new SimpleMenuProvider((id, inv, p) -> new net.minecraft.world.inventory.StonecutterMenu(id, inv, ContainerLevelAccess.create(level, pos)) {
             @Override
-            public boolean stillValid(Player who) { return who.isHolding(hammer); }
-        }, Component.translatable(hammer.getDescriptionId())));
-    }
-
-    private static void openCrafting(Player player, Level level, BlockPos pos, Block table) {
-        player.openMenu(new SimpleMenuProvider((id, inv, p) -> new CraftingMenu(id, inv, ContainerLevelAccess.create(level, pos)) {
-            @Override
-            public boolean stillValid(Player who) {
-                return level.getBlockState(pos).getBlock() == table
-                        && who.distanceToSqr(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5) <= 64;
-            }
-        }, Component.translatable(table.getDescriptionId())));
+            public boolean stillValid(Player who) { return near.test(who); }
+        }, title));
     }
 
     private static Item add(String name, String sound, float strength, int light, String kind, int parts, String shape, String open) {
@@ -142,7 +145,7 @@ public class GoDeepExtras implements ModInitializer {
         Block block = switch (k[0]) {
             case "torch", "fire" -> new FlameBlock(p, shape, Double.parseDouble(k[1]), Double.parseDouble(k[2]), Double.parseDouble(k[3]), k[0].equals("fire"));
             case "sized" -> SizedBlock.make(p, shape, kind.contains("door") ? open : null);
-            default -> name.equals("red_pot") ? new BoomPot(p, shape) : name.equals("zipline_anchor") ? new Rope(p, shape) : name.startsWith("clay_pot") ? new LootPot(p, shape) : parts > 8 ? new BigShapeBlock(p, shape) : new TiltBlock(p, shape);
+            default -> name.equals("red_pot") ? new BoomPot(p, shape) : name.equals("zipline_anchor") ? new Rope(p, shape) : name.startsWith("clay_pot") ? new LootPot(p, shape) : Machine.kind2(name) ? (parts > 8 ? new StoreBig(p, shape) : new StoreTilt(p, shape)) : parts > 8 ? new BigShapeBlock(p, shape) : new TiltBlock(p, shape);
         };
         Registry.register(BuiltInRegistries.BLOCK, key, block);
         BLOCKS.put(name, block);

@@ -51,7 +51,7 @@ with open(J+'/godeep_loot.txt','w') as f:
     for q in GD['LootPoolManager']['lootPoolDatasRaw']:
         if re.match('lootCrate_|newPlayer|pot_',q['poolKey']):
             for i in q['items']: f.write(f"{q['poolKey']}|{g_(i['weight'])}|"+';'.join((KEYS[d['itemKey']] if d['itemKey'] else KEYS_B[d['blockKey']])+' '+','.join(f"{c['count']}@{g_(c['chance'])}" for c in d['countChances']) for d in i['lootDropData']['lootDropItems'])+'\n')
-L['itemGroup.yeepmod.godeep_items']='Go Deep Items'; L['itemGroup.yeepmod.godeep']='Go Deep'; L['itemGroup.yeepmod']='Yeeps'; L['itemGroup.yeepmod.wood']='Yeeps Painted Wood'
+shutil.copy('tech.json',J+'/godeep_tech.json'); L['itemGroup.yeepmod.godeep_items']='Go Deep Items'; L['itemGroup.yeepmod.godeep']='Go Deep'; L['itemGroup.yeepmod']='Yeeps'; L['itemGroup.yeepmod.wood']='Yeeps Painted Wood'
 json.dump(L,open(J+'/assets/yeepmod/lang/en_us.json','w'),indent=0)
 S=J+'/assets/yeepmod/sounds/'; os.makedirs(S); tarfile.open('/mnt/user-data/uploads/Go Deep/Minecraft mod/work/sounds.tar').extractall(S,filter='data')
 import subprocess; subprocess.run(['ffmpeg','-v','error','-y','-i','/mnt/user-data/uploads/Go Deep/Minecraft mod/work/zip/int_zipline_pylon.wav','-ac','1','-c:a','libvorbis',S+'zipline1.ogg'],check=True)
@@ -131,15 +131,14 @@ for r in GD['CraftingManager']['craftingRecipeDatasRaw']:
     k=r['result']['key']; R=squeeze([[c['key'] for c in q['items']] for q in r['rows']])
     if k not in KEYS or any(c and c not in KEYS for q in R for c in q): continue
     ks=sorted({c for q in R for c in q if c}); ch={c:'ABCDEFGH'[i] for i,c in enumerate(ks)}; pat=[''.join(ch.get(c,' ') for c in q) for q in R]; sig=str([[c for c in q] for q in R]); assert sig not in shapes_,(k,shapes_[sig]); shapes_[sig]=k; n_+=1
-    w(KEYS[k],{'type':'minecraft:crafting_shaped','key':{ch[c]:'yeepmod:'+KEYS[c] for c in ks},'pattern':pat,'result':{'count':1+r['resultBonusItemCount'],'id':'yeepmod:'+KEYS[k]}})
+    # made at the Go Deep crafting tables, once researched
 i_=lambda n:'yeepmod:gd_item_resource_'+n
-for a,b in (('ore_copper','ingot_bronze'),('ore_iron','ingot_iron'),('ore_lead','ingot_lead'),('ore_steel','ingot_steel'),('ore_sulfur','smelted_sulfur'),('sand','glass'),('clay','brick'),('wood','charcoal'),('stone','smooth_stone')):
-    w(f'gd_item_{b}_smelting',{'type':'minecraft:smelting','ingredient':i_(a),'result':{'id':i_(b)},'experience':.2,'cookingtime':200})
+for a,b,_ in json.load(open('tech.json'))['cook']: w(a+'_smelting',{'type':'minecraft:smelting','ingredient':'yeepmod:'+a,'result':{'id':'yeepmod:'+b},'experience':.2,'cookingtime':200})
 # swap ordinary materials for Go Deep's and back in the stonecutter
 for a,b in (('ingot_bronze','copper_ingot'),('ingot_iron','iron_ingot'),('nugget_iron','iron_nugget'),('nugget_bronze','copper_nugget'),('coal','coal'),('charcoal','charcoal'),('stick','stick'),('string','string'),('wheat','wheat'),('brick','brick'),('clay','clay_ball'),('sand','sand'),('stone','cobblestone'),('gunpowder','gunpowder'),('soil','dirt'),('quartz','quartz'),('cloth','white_wool'),('wood','oak_log')):
     for s,z,q in ((i_(a),'minecraft:'+b,'to'),('minecraft:'+b,i_(a),'from')): json.dump({'type':'minecraft:stonecutting','ingredient':s,'result':{'count':1,'id':z}},open(D+f'gd_item_{a}_{q}_minecraft.json','w')); cnt+=1
 for a,b in (('lead_chunk','ore_lead'),('sulfur_chunk','ore_sulfur'),('copper_chunk','ore_copper'),('iron_chunk','ore_iron')): json.dump({'type':'minecraft:stonecutting','ingredient':'yeepmod:'+a,'result':{'count':{'le':4,'ir':4,'su':2,'co':1}[a[:2]],'id':i_(b)}},open(D+f'gd_item_{b}_from_chunk.json','w')); cnt+=1
-sl('gd_item_resource_black_powder',[i_('charcoal'),i_('smelted_sulfur')],2); sl('gd_item_boomshroom_bomb',['yeepmod:boomshroom',i_('string')]); print('Go Deep item recipes',n_)
+sl('gd_item_boomshroom_bomb',['yeepmod:boomshroom',i_('string')]); print('Go Deep item recipes',n_)
 for t_,k_ in (('pickaxes','pickaxe'),('axes','axe'),('swords','sword|club'),('hoes','hoe'),('spears','spear'),('arrows','arrow'),('chest_armor','armor_bronze_chest'),('head_armor','armor_bronze_head')):
     d_=J+'/data/minecraft/tags/item/'; os.makedirs(d_,exist_ok=True); f_=d_+t_+'.json'; o_=json.load(open(f_)) if os.path.exists(f_) else {'values':[]}
     o_['values']+=['yeepmod:'+x['id'] for x in ITEMS if re.match(f"gd_item_({k_})(_|$)",x['id'])]; json.dump(o_,open(f_,'w'))
@@ -150,8 +149,8 @@ ax['values']+=['yeepmod:'+n for n,s in sd.items() if s in('wood','pot')]; json.d
 old=['dark_furnace','sandstone_furnace','smart_storage','smart_storage_input','smart_storage_output','copper_chest','warp_beacon']
 json.dump({'values':['yeepmod:'+n for n,s in sd.items() if s in('metal','stone')]+['yeepmod:'+n for n in old if 'yeepmod:'+n not in ax['values']]},open(T+'pickaxe.json','w'))
 sv=json.load(open(T+'shovel.json')); sv['values']+=['yeepmod:'+n for n,s in sd.items() if s=='dirt']; json.dump(sv,open(T+'shovel.json','w'))
-m=json.load(open(J+'/fabric.mod.json')); m['version']='1.17.0'; m['entrypoints']['main'].append('lukas.yeepmod.GoDeepExtras'); m['entrypoints']['client'].append('lukas.yeepmod.GoDeepClient'); json.dump(m,open(J+'/fabric.mod.json','w'))
-os.makedirs('/mnt/user-data/outputs',exist_ok=True); out='/mnt/user-data/outputs/yeepmod-1.17.0.jar'
+m=json.load(open(J+'/fabric.mod.json')); m['version']='1.18.0'; m['entrypoints']['main'].append('lukas.yeepmod.GoDeepExtras'); m['entrypoints']['client'].append('lukas.yeepmod.GoDeepClient'); json.dump(m,open(J+'/fabric.mod.json','w'))
+os.makedirs('/mnt/user-data/outputs',exist_ok=True); out='/mnt/user-data/outputs/yeepmod-1.18.0.jar'
 z=zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9)
 z.write(J+'/META-INF/MANIFEST.MF','META-INF/MANIFEST.MF')
 for r,_,fs in os.walk(J):

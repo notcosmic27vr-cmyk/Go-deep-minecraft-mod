@@ -106,6 +106,7 @@ public class TiltBlock extends ShapeBlock {
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity who, ItemStack stack) {
+        if (who instanceof net.minecraft.world.entity.player.Player p && level instanceof ServerLevel s) Tech.earn(s, p, .1f, 1, 1);      // building pays a little, as in the game
         int[][] cells = cells(state);
         int at = state.getValue(part());
         if (at >= cells.length) return;

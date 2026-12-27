@@ -2,6 +2,29 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
+## December 26, 2026: research, crafting tables and the news board, mod 1.18.0
+
+![The news board and a research tree](go-deep-research.png)
+
+*The board and the window are previews, not Minecraft screenshots. Colored squares stand in for blocks.*
+
+### Research
+- **Right click the Main Research Tree** to open the game's Main and Colony trees: 95 things, with the game's layout, links and prices.
+- You pay with **braincells**. Breaking plants and rocks and placing Go Deep blocks pays with the game's own chances, plus 100 free ones a day. The daily amount isn't in the game's files, so 100 is a guess.
+- In survival you have to research something before a Go Deep crafting table makes it. In creative everything is free.
+- Left out: the Avatar tree (skins and hair). The two outfits on the Colony tree can be researched but give nothing. Colony costs cash in the game, and braincells here.
+
+### Crafting tables, furnaces, mixing table
+- **Crafting tables** have the game's grid sizes: 2x3, 3x3, 4x3, 4x4 and 5x4. 114 of the game's 127 recipes work. The other 13 make things that aren't in the mod.
+- Click a recipe in the list to lay it out. Ordinary Minecraft recipes work too.
+- Go Deep items are now made at Go Deep tables only, not at a normal crafting table.
+- **Furnaces** use the game's fuels and heat: wood 1, wheat and charcoal 2, coal 3. Each tier only takes fuel up to its own number. Iron and lead ore give nuggets, like the game.
+- **The mixing table** makes black powder, gunpowder and concrete. It has one more slot than the game's, because two of those need three things.
+- **Block cutters** open a stonecutter.
+
+### News board
+- The Challenges Board says **Minecraft Go Deep Mod!** and lists how to earn braincells.
+
 ## December 26, 2026: Go Deep shader v6
 
 - **Sunny ground is darker at midday**, because builds looked lighter than in Go Deep. Sunlit grass and planks now match a real Go Deep screenshot. Shade was already right and hasn't changed.
