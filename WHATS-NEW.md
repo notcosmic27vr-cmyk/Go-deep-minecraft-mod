@@ -2,6 +2,10 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
+## December 26, 2026: Go Deep shader v6
+
+- **Sunny ground is darker at midday**, because builds looked lighter than in Go Deep. Sunlit grass and planks now match a real Go Deep screenshot. Shade was already right and hasn't changed.
+
 ## December 26, 2026: Go Deep items, working crates, mod 1.17.0
 
 ![The items](go-deep-items.png)

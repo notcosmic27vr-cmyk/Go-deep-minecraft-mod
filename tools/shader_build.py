@@ -218,7 +218,8 @@ void main() {
     if (sh > 0. && ndl > 0.) sh *= shadowAt(pos, n, ndl);
     #endif
     float h = abs(toWorld(sunPosition).y), dayl = smoothstep(-.12, .15, toWorld(sunPosition).y);
-    sun = lin(e.sun) * mix(.30, .80, dayl) * smoothstep(.0, .12, h) * sh;
+    // level ground gets the same sun all day (.60, measured from a Go Deep screenshot), so noon isn't washed out
+    sun = lin(e.sun) * mix(.30, .60 / clamp(L.y, .75, 1.), dayl) * smoothstep(.0, .12, h) * sh;
     #ifdef YEEPS
     sun = lin(e.sun) * .75 * sh; light = sun * ndl + lin(e.amb) * 1.9 * sky * (.78 + .20 * n.y + .06 * abs(n.x));
     #else

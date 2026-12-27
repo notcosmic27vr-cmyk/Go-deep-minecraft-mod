@@ -21,7 +21,7 @@ Go Deep blocks, sounds and textures in Minecraft 26.3 (Fabric). Unofficial fan p
 Remakes of how each game looks, using colors from their files. The pictures are from a test scene, not from Minecraft.
 
 1. Install Iris and Sodium for Minecraft 26.3.
-2. Put `releases/GoDeep-Shader-v5.zip` or `releases/Yeeps-Shader-v3.zip` (or both) in your `shaderpacks` folder without unzipping.
+2. Put `releases/GoDeep-Shader-v6.zip` or `releases/Yeeps-Shader-v3.zip` (or both) in your `shaderpacks` folder without unzipping.
 3. In game: Options > Video Settings > Shader Packs, then pick one and press Apply.
 
 ## Map
