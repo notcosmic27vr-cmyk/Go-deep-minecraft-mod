@@ -7,6 +7,7 @@ public class GoDeepClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         UnbakedModelDeserializer.register(YeepMod.id("part"), new PartModel());
+        PaintedModel.register();
         Screens.register();
     }
 }

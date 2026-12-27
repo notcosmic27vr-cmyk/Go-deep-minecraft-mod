@@ -39,7 +39,7 @@ public class P{
     if(wall==1){for(int k=0;k<6;k++){BlockPos q=C.offset(R.nextInt(7)-3,R.nextInt(4),R.nextInt(7)-3);if(!W.containsKey(q))W.put(q,Blocks.STONE.defaultBlockState());}}
     int stones=0;for(var s:W.values())if(s.getBlock()==Blocks.STONE)stones++;
     for(int k=0;k<14;k++){List<BlockPos> mine=new ArrayList<>();for(var e:W.entrySet())if(e.getValue().getBlock()==b)mine.add(e.getKey());BlockPos hit=mine.get(R.nextInt(mine.size()));
-     boolean did=(boolean)tm.invoke(null,L,hit,R.nextInt(3)==0);turns++;if(!did)stuck++;W.values().removeIf(s->s.isAir());
+     boolean did=(boolean)tm.invoke(null,L,hit,R.nextInt(3)==0&&lukas.yeepmod.S.tipOk(L.getBlockState(hit)));turns++;if(!did)stuck++;W.values().removeIf(s->s.isAir());
      Set<Integer> parts=new HashSet<>();int n2=0,st=0;for(var s:W.values()){if(s.getBlock()==b){n2++;parts.add(s.getValue(part));}else st++;}
      if(n2!=cells||parts.size()!=cells||st!=stones||drops!=0||(!did&&wall==0)){if(tbad++<6)System.out.println("TURN BAD "+BuiltInRegistries.BLOCK.getKey(b)+" "+n2+"/"+cells+" did="+did);break;}}
     // still breaks cleanly afterwards

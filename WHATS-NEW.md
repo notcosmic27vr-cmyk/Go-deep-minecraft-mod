@@ -2,6 +2,25 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
+## December 27, 2026: paint and turn any block, mod 1.21.0
+
+- **Paint blocks with dye.** Right-click one of the mod's plain blocks to paint its main colour. Sneak and right-click to paint all of it.
+- **Sideways and upside down.** With the debug stick, sneak and right-click to tip a block the next way up. Right-click turns it round.
+- Painted and tipped blocks are real blocks: solid in the right shape, breakable, lit like everything else, and able to share a cell or sit off the grid.
+- Chests, machines and doors can't be painted or tipped, because they would stop working.
+- **No more jagged dark triangles** on walls, roofs, roads and floors. 8,450 faces were shaded from the wrong corners.
+
+### For map makers
+One block, `yeepmod:painted`, shows any mod block in any of 24 directions and any colours:
+
+`/setblock ~ ~ ~ yeepmod:painted[light=0]{pieces:[{state:"yeepmod:y_1x1_straight_pipe[facing=south,part=0]",turn:16,paint:"*=e1bb51"}]}`
+
+- `turn`: which way up (0 up, 4 down, 8 north, 12 south, 16 west, 20 east) plus 0 to 3 for the way round (south, west, north, east).
+- `paint`: `from=to` colours, separated by commas. `from` is a colour in the block's picture, `main`, or `*` for everything.
+- `glow:1b` makes it shine. `light` is how much it lights up around it, 0 to 15.
+- `x`, `y`, `z`: how far this cell is from the object's first cell. `dx`, `dy`, `dz`: nudge off the grid.
+- `tools/displays_to_blocks.py` turns display entities into these.
+
 ## December 27, 2026: 67 more Yeeps blocks, mod 1.20.0
 
 From Yeeps 2.36, in the Yeeps tab:

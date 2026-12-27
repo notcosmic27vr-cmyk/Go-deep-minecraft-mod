@@ -115,7 +115,10 @@ public class PartModel implements UnbakedModelDeserializer {
             e.pushTransform(turn);
             emit(e, shape, part, mode, material, limit);
             e.popTransform();
-            return m.immutableCopy();
+            if (limit < Integer.MAX_VALUE) return m.immutableCopy();
+            MutableMesh r = Renderer.get().mutableMesh();
+            Smooth.copy(m, r.emitter());
+            return r.immutableCopy();
         }
 
         private Mesh mesh() {

@@ -52,6 +52,7 @@ public class GoDeepExtras implements ModInitializer {
             throw new java.io.UncheckedIOException(e);
         }
 
+        Painted.register();
         GoDeepItems.register();
         Store.register(block("wooden_chest"), block("large_wooden_chest"), block("copper_chest"), block("smart_storage"));
 
@@ -64,8 +65,16 @@ public class GoDeepExtras implements ModInitializer {
             if (player.isSpectator()) return InteractionResult.PASS;
             BlockPos pos = hit.getBlockPos();
             Block b = level.getBlockState(pos).getBlock();
-            if (Turner.canTurn(b) && player.getItemInHand(hand).getItem() == net.minecraft.world.item.Items.DEBUG_STICK && player.canUseGameMasterBlocks()) {
-                if (!level.isClientSide() && !Turner.turn(level, pos, player.isShiftKeyDown()))
+            var dye = player.getItemInHand(hand).get(net.minecraft.core.component.DataComponents.DYE);
+            if (dye != null && (b == Painted.block || Painted.plain(level.getBlockState(pos)))) {       // dye paints any of our plain blocks: sneak for all of its colours
+                if (level instanceof ServerLevel s && Painted.paint(s, pos, dye.getTextureDiffuseColor(), player.isShiftKeyDown())) {
+                    s.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1f, 1f);
+                    player.getItemInHand(hand).consume(1, player);
+                }
+                return InteractionResult.SUCCESS;
+            }
+            if ((b == Painted.block || Turner.canTurn(b)) && player.getItemInHand(hand).getItem() == net.minecraft.world.item.Items.DEBUG_STICK && player.canUseGameMasterBlocks()) {
+                if (!level.isClientSide() && !(b == Painted.block ? Painted.turn(level, pos, player.isShiftKeyDown()) : Turner.turn(level, pos, player.isShiftKeyDown())))
                     player.sendOverlayMessage(Component.literal("No room to turn that here"));
                 return InteractionResult.SUCCESS;
             }

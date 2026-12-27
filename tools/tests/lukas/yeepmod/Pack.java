@@ -1,0 +1,6 @@
+package lukas.yeepmod;
+import java.nio.file.*;import java.util.*;import net.minecraft.core.*;import net.minecraft.nbt.*;import net.minecraft.world.level.block.*;
+/** reads every setblock line the way the game does */
+public class Pack{public static void main(String[] a)throws Exception{S.boot();int n=0,bad=0,p=0;var vol=0.0;var in=net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+ try(var d=Files.newDirectoryStream(Path.of(a[0]),"p*.mcfunction")){for(Path f:d)for(String l:Files.readAllLines(f)){if(!l.startsWith("setblock"))continue;n++;try{String s=l.split(" ",5)[4];s=s.substring(0,s.length()-7);var r=net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(in,s,true);if(r.blockState().getBlock()!=Painted.block)throw new Exception("block");var e=new Painted.Entity(BlockPos.ZERO,r.blockState());var v=net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY),r.nbt());e.loadCustomOnly(v);if(e.pieces.isEmpty())throw new Exception("no pieces");for(var q:e.pieces){p++;if(q.block().isAir())throw new Exception("air "+q.state());}vol+=S.vol(e.shape(true));}catch(Exception x){if(bad++<5)System.out.println(x+" "+l);}}}
+ System.out.println("lines "+n+" pieces "+p+" bad "+bad+" solid volume "+vol);}}

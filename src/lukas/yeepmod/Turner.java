@@ -29,7 +29,8 @@ final class Turner {
             return true;
         }
         ShapeBlock b = (ShapeBlock) s.getBlock();
-        if (tip && b instanceof TiltBlock t && t.tips()) return move(level, pos, s, s.setValue(TiltBlock.UPRIGHT, !s.getValue(TiltBlock.UPRIGHT)));
+        if (tip && b instanceof TiltBlock t && t.tips() && !(s.getValue(TiltBlock.UPRIGHT) && Painted.plain(s))) return move(level, pos, s, s.setValue(TiltBlock.UPRIGHT, !s.getValue(TiltBlock.UPRIGHT)));
+        if (tip && Painted.tip(level, pos)) return true;
         Direction f = s.getValue(ShapeBlock.FACING);
         for (int i = 0; i < 3; i++) {
             f = tip ? f.getCounterClockWise() : f.getClockWise();
@@ -61,6 +62,7 @@ final class Turner {
 
     static int[][] cells(BlockState s) {
         if (s.getBlock() instanceof TiltBlock t) return t.cells(s);
+        if (!(s.getBlock() instanceof ShapeBlock)) return new int[][]{{0, 0, 0}};
         try {
             if (offsets == null) {
                 offsets = ShapeBlock.class.getDeclaredField("offsets");
