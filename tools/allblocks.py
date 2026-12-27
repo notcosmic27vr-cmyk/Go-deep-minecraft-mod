@@ -94,8 +94,10 @@ G={'gd':pickle.load(open(XD+'gd.pkl','rb')),'y':pickle.load(open(XD+'y.pkl','rb'
 LP,LM=pickle.load(open('/mnt/user-data/uploads/Go Deep/Minecraft mod/work/lod.pkl','rb')); tris=lambda ps,M:sum(sum(len(s) for s in M[o['mesh']]['subs']) for o in ps if o['on'] and M.get(o['mesh'])); P,M,_=G['gd']; lite=0
 for k in list(P):
     n=k.split('/')[-1]
-    if (n,1) in LP and tris(P[k],M)>500 and 0<tris(LP[n,1],LM)<.8*tris(P[k],M):
-        L=2 if '_tree_' in n and tris(LP[n,2],LM)>1200 else 1; P[k]=LP[n,L]; M.update({o['mesh']:LM[o['mesh']] for o in LP[n,L]}); lite+=1
+    if (n,1) in LP and tris(P[k],M)>500:
+        L=2 if re.search('_tree_(oak|pine)|_sprig_oak',n) else 1
+        if not 0<tris(LP[n,L],LM)<.8*tris(P[k],M): continue
+        P[k]=LP[n,L]; M.update({o['mesh']:LM[o['mesh']] for o in LP[n,L]}); lite+=1
 print('lighter plants',lite)
 for P,_,_ in G.values():
     for ps in P.values():           # the prefab's own root position doesn't matter; its turn might

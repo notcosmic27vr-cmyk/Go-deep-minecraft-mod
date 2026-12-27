@@ -13,14 +13,16 @@ Newest first. New versions are tested with scripts first. The map, mod and shade
 - **Trees have their roots in the ground.**
 - **Background islands are blocky** and still show at 8 render distance.
 - Removed the two small floating islands at the map edges.
-- **Less lag:** fewer plants, and lighter plant models. If you built on the old map, keep a copy, because this one is a new world.
+- **Less to draw:** about a third fewer faces from blocks and plants, which should cut lag. If you built on the old map, keep a copy, because this one is a new world.
 
 ### Mod 1.16.3
 - **Lying posts float** in the middle of their block, like in Go Deep. This also moves posts you already placed.
-- 24 heavy plants and trees use the game's own lighter models.
+- **Achievements board and research tree** have the game's wood colors. They were too dark and orange.
+- 29 heavy plants and trees use the game's own lighter models.
 
 ### Textures v8
-- New moss, mossy cobblestone and mycelium. Colors are matched by eye.
+- **Planks, cobblestone, smooth stone and logs** were 10 to 30% too dark. They now match the game's averages.
+- New moss, mossy cobblestone and mycelium. Those colors are matched by eye.
 
 ### Both shaders
 - Pits and shaded spots are no longer brighter than open ground at night.

@@ -12,6 +12,12 @@ assert b.count(o)==1; open(p,'wb').write(b.replace(o,b'\x01'+len(n).to_bytes(2,'
 # all of YeepMod's plain shapes become the easier-to-place kind
 b=open(p,'rb').read(); a=b'lukas/yeepmod/ShapeBlock'; o=b'\x01'+len(a).to_bytes(2,'big')+a; n=b'lukas/yeepmod/TiltBlock'; assert b.count(o)==1; open(p,'wb').write(b.replace(o,b'\x01'+len(n).to_bytes(2,'big')+n))
 open(J+'/godeep_tilt.txt','w').write(''.join(f'{k}|{v[0]}|{v[1]}\n' for k,v in json.load(open('tilt.json')).items()))
+# the two oldest boards: their four wood swatches in the game's colours
+import cv2,numpy as np
+for n in('achievements','research'):
+    f=J+f'/assets/yeepmod/textures/block/{n}.png'; im=cv2.imread(f,-1).astype('f4')
+    for x,c in enumerate(((145,119,106),(104,85,75),(131,108,96),(196,177,157))): q=im[:256,x*256:x*256+256,:3]; q*=np.array(c[::-1],'f4')/q.mean((0,1))
+    cv2.imwrite(f,im.clip(0,255).round().astype('u1'))
 # wooden posts run through the middle of the block, like in the game
 rz=[]
 for l in open('specs.txt'):
