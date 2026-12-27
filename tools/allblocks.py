@@ -61,7 +61,7 @@ def prefab(g,ps,open_=None):
                 a=t[i]; b=t[i+1] if i+1<len(t) else None; q=None
                 if b:
                     sh=[z for z in a if z in b]
-                    if len(sh)==2:
+                    if len(sh)==2 and (a.index(sh[1])-a.index(sh[0]))%3!=(b.index(sh[1])-b.index(sh[0]))%3:      # same side only: never join a card's front to its back
                         o1=[z for z in a if z not in sh][0]; o2=[z for z in b if z not in sh][0]; k=a.index(o1); cand=[o1,a[(k+1)%3],o2,a[(k+2)%3]]; pv=v[cand]; e=np.roll(pv,-1,0)-pv; cr=np.cross(e,np.roll(e,-1,0)); L=np.linalg.norm(cr,axis=1)
                         if L.min()>1e-7 and ((cr/L[:,None])@(cr[0]/L[0])).min()>.9995:
                             u=uv[cand]; M_=np.c_[pv[1]-pv[0],pv[3]-pv[0]]; ab=np.linalg.lstsq(M_,pv[2]-pv[0],rcond=None)[0]

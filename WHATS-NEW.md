@@ -2,6 +2,12 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
+## December 26, 2026: wheat, plot signs and item icons, mod 1.19.1
+
+- **Wheat looks like wheat.** It uses the game's own stalk pictures instead of solid yellow sheets, and shows from every side.
+- **Plot signs have their board again**, behind the number. Only the stick was showing. Worlds you already have are fixed too.
+- **All 89 Go Deep items have an icon.** About half were invisible, because their models sat too far off-center.
+
 ## December 26, 2026: crash fix, mod 1.19.0
 
 **1.17.0 and 1.18.0 crash when Minecraft 26.3 starts. Use 1.19.0 instead.**
