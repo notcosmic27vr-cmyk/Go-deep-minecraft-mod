@@ -44,12 +44,28 @@ public class TiltBlock extends ShapeBlock {
 
     /** t: {upright shape, "beam" or "plate"}, or null if it can't stand up. */
     protected TiltBlock(BlockBehaviour.Properties p, String shape, String[] t) {
-        super(p, shape);
+        super(p, raised(shape));
         flat = cells(shape);
         up = t == null ? null : cells(t[0]);
         beam = t != null && t[1].equals("beam");
         upShapes = t == null ? null : shapes(t[0]);
         if (t != null) registerDefaultState(defaultBlockState().setValue(UPRIGHT, false));
+    }
+
+    private static Map<String, String> raise;
+
+    /** Lying posts float in the middle of their block, so their hitbox has to as well. */
+    private static String raised(String shape) {
+        if (raise == null) {
+            Map<String, String> m = new HashMap<>();
+            try (var in = new BufferedReader(new InputStreamReader(TiltBlock.class.getResourceAsStream("/godeep_raise.txt"), StandardCharsets.UTF_8))) {
+                for (String l; (l = in.readLine()) != null; ) if (l.contains("|")) m.put(l.split("\\|")[0], l.split("\\|")[1]);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            raise = m;
+        }
+        return raise.getOrDefault(shape, shape);
     }
 
     @Override

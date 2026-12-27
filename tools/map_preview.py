@@ -29,7 +29,7 @@ def model(s):
         else: c=np.zeros((0,3),'f4')
         MD[m]=(P,c)
     P,c=MD[m]; y=v.get('y',0); x,z=P[...,0]-.5,P[...,2]-.5; x,z={0:(x,z),90:(-z,x),180:(-x,-z),270:(z,-x)}[y]; return np.stack([x+.5,P[...,1],z+.5],-1),c
-CUB={'grass_block':(54,86,64),'dirt':(88,70,55),'coarse_dirt':(78,58,34),'stone':(92,92,98),'moss_block':(70,95,50),'bedrock':(40,40,40),'coal_ore':(60,60,65),'iron_ore':(150,120,100),'copper_ore':(170,110,80),'clay':(150,140,140),'dirt_path':(150,120,75),'oak_sign':(160,130,80)}
+CUB={'grass_block':(54,86,64),'dirt':(88,70,55),'coarse_dirt':(78,58,34),'stone':(92,92,98),'moss_block':(68,100,60),'bedrock':(40,40,40),'coal_ore':(60,60,65),'iron_ore':(150,120,100),'copper_ore':(170,110,80),'clay':(150,140,140),'mossy_cobblestone':(62,82,66),'deepslate':(66,54,92),'tuff':(98,82,118),'mycelium':(124,86,134),'deepslate_coal_ore':(50,45,65),'deepslate_iron_ore':(150,120,110),'deepslate_copper_ore':(170,110,90),'dirt_path':(150,120,75),'oak_sign':(160,130,80)}
 isc=np.array([p.startswith('minecraft:') and p!='minecraft:air' for p in pal]); full=isc[W]; Q=[];C=[]
 F=[((0,1,0),[(0,1,0),(0,1,1),(1,1,1),(1,1,0)],1.),((0,-1,0),[(0,0,0),(1,0,0),(1,0,1),(0,0,1)],.5),((1,0,0),[(1,0,0),(1,1,0),(1,1,1),(1,0,1)],1),((-1,0,0),[(0,0,0),(0,0,1),(0,1,1),(0,1,0)],1),((0,0,1),[(0,0,1),(1,0,1),(1,1,1),(0,1,1)],1),((0,0,-1),[(0,0,0),(0,1,0),(1,1,0),(1,0,0)],1)]
 pc=np.array([[z/255 for z in CUB.get(re.sub(r'\[.*','',p)[10:],(200,0,200))] for p in pal],'f4'); pad=np.pad(full,1)
@@ -51,5 +51,9 @@ def shot(eye,at,out,fov=60,fog=.0012,S=(1200,675)):
     eye,at=np.array(eye,float),np.array(at,float); f=at-eye; f/=np.linalg.norm(f); s=np.cross(f,[0,1,0]); s/=np.linalg.norm(s); u=np.cross(s,f); V=np.eye(4); V[0,:3]=s;V[1,:3]=u;V[2,:3]=-f; V[:3,3]=-V[:3,:3]@eye; n,fa=.1,2500; t=1/math.tan(math.radians(fov)/2); P=np.zeros((4,4)); P[0,0]=t/(S[0]/S[1]);P[1,1]=t;P[2,2]=(fa+n)/(n-fa);P[2,3]=2*fa*n/(n-fa);P[3,2]=-1
     fb=ctx.framebuffer([ctx.texture((S[0]*2,S[1]*2),4)],ctx.depth_renderbuffer((S[0]*2,S[1]*2))); fb.use(); ctx.enable(moderngl.DEPTH_TEST); fb.clear(.47,.72,.94,1,depth=1); pr['m'].write((P@V).T.astype('f4').tobytes()); pr['e'].value=tuple(eye); pr['fog'].value=fog; va.render()
     i=np.frombuffer(fb.color_attachments[0].read(),'u1').reshape(S[1]*2,S[0]*2,4)[::-1]; cv2.imwrite(out,cv2.resize(i[...,[2,1,0]],S,interpolation=cv2.INTER_AREA))
-shot((330,330,560),(-60,70,-120),'v1.png',62,.0012); shot((34,122,42),(-2,100,-2),'v2.png',62,.005); shot((0,102.6,25),(0,101,-6),'v3.png',75,.006); shot((6,102.4,24),(-14,99.4,46),'v4.png',70,.008)
+shot((330,330,560),(-60,70,-120),'v1.png',62,.0008); shot((34,122,42),(-2,100,-2),'v2.png',62,.0022); shot((0,102.6,25),(0,101,-6),'v3.png',75,.006); shot((6,102.4,24),(-14,99.4,46),'v4.png',70,.0028)
 g=[cv2.imread(f'v{i}.png') for i in (1,2,3,4)]; cv2.imwrite('map.png',np.vstack([np.hstack(g[:2]),np.hstack(g[2:])]))
+
+K=np.load('core1.npy'); k=0
+for i,(a,b) in enumerate(((0,1),(3,0),(1,0),(9,8))): shot(K[a]+[0,2,0],K[b],f'c{i}.png',85,.006)
+g=[cv2.imread(f'c{i}.png') for i in range(4)]; cv2.imwrite('caves.png',np.vstack([np.hstack(g[:2]),np.hstack(g[2:])]))

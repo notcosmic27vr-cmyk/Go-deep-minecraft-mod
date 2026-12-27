@@ -90,6 +90,13 @@ def prefab(g,ps,open_=None):
 LO=0
 ROOT={'gd':lambda ps:ps[0]['R'],'y':lambda ps:ps[0]['R']}
 G={'gd':pickle.load(open(XD+'gd.pkl','rb')),'y':pickle.load(open(XD+'y.pkl','rb'))}
+# plants use the game's own lighter model where the closest-up one is heavy
+LP,LM=pickle.load(open('/mnt/user-data/uploads/Go Deep/Minecraft mod/work/lod.pkl','rb')); tris=lambda ps,M:sum(sum(len(s) for s in M[o['mesh']]['subs']) for o in ps if o['on'] and M.get(o['mesh'])); P,M,_=G['gd']; lite=0
+for k in list(P):
+    n=k.split('/')[-1]
+    if (n,1) in LP and tris(P[k],M)>500 and 0<tris(LP[n,1],LM)<.8*tris(P[k],M):
+        L=2 if '_tree_' in n and tris(LP[n,2],LM)>1200 else 1; P[k]=LP[n,L]; M.update({o['mesh']:LM[o['mesh']] for o in LP[n,L]}); lite+=1
+print('lighter plants',lite)
 for P,_,_ in G.values():
     for ps in P.values():           # the prefab's own root position doesn't matter; its turn might
         for o in ps: o['R']=np.eye(4)
@@ -284,6 +291,12 @@ def add(name,title,path,ps,g,tab,snd,craft=None):
     huge=re.search('colony_drill|colony_radioTower|mushroom_10x10',path) is not None
     if max(n)>16 and not huge: big.append(name); return
     plant=re.search(PLANT,path) is not None and not re.search(r'wired|wirePile|wireSpool|mushflat|Antenn',path)
+    if tree or '_sprig_' in path:            # roots go into the ground, as deep as the game's stumps do
+        sink=1.3 if 'oak' in path else 1.2 if 'mushroom' in path else 1.04
+        if 'sprig' in path: sink=.9
+        if 'sapling' in path or 'mushflat' in path: sink=0
+        lo=lo+np.array([0,sink,0])
+    if '/iron_post/' in path and n[1]==1 and size[1]<.9: lo=lo-np.array([0,(1-size[1])/2,0])      # posts run through the middle of the block, like in the game
     faces=finish(tidy(raw,n,lo,c)); key=hashlib.md5(b''.join(np.round(np.sort(np.round(p,2).reshape(-1)),2).tobytes()+str(k).encode() for k,p,_ in sorted(faces,key=lambda f:(str(f[0]),tuple(np.round(f[1].mean(0),2)))))).hexdigest()
     if key in seen and not craft: skipped['looks the same as another']+=1; return
     seen[key]=name; cell=cellof(faces,n); occ={tuple(x) for x in cell}
@@ -359,6 +372,18 @@ for k in sorted(P,key=lambda k:(k.split('/')[-1] not in want,yo.index(k.split('/
     if re.search(SKIP,k): skipped['spawners, invisible and powered copies']+=1; continue
     if re.fullmatch(r'(1x1|1x2|1x4|1x8|2x2|2x4|2x2x2|1x1_slab[24]\w*|1x1_slab43|1x1_slope|1x1_slope_corner\w+|1x[24]x[12]_slope|1x1_stair2\w*|1x4_stair2)_wooden',n) and not re.search('Pyramid|half',n): skipped['already there in every colour']+=1; continue
     add('y_'+snake(n),nice(n,'y'),p,P[k],'y','Y',sound(p,'y'))
+# the map's background islands, blocky: hidden from the menus, drawn far bigger by display objects
+from isl import island
+ISO={}; VOX=6
+for i,(_,M,q) in enumerate(_p.load(open(_W+'bg.pkl','rb'))[0]):
+    o,Q,shp=island(M,_k[q],VOX,100,(1,2,4)); name=f'gd_sky_island_{i}'; g=max(shp); ISO[name]=(o,VOX*g)
+    fs=[(('c',((53,85,63),(85,67,53),(91,71,39),(60,67,79))[c-1]),p/g,np.zeros((4,2))) for c,p in Q]
+    for k,_,_ in fs: sheet({k})
+    store(name,[quads(fs,None)],[(0,0,0)]); T_={'palette':'yeepmod:block/all_flat','particle':'yeepmod:block/all_flat'}
+    D({'fabric:type':'yeepmod:part','mesh':name,'part':0,'textures':T_},f'models/block/{name}_0.json'); D({'fabric:type':'yeepmod:part','mesh':name,'part':-1,'textures':T_,'display':disp(np.ones(3),np.array([.5,.5,.5]))},f'models/block/{name}_item.json'); D({'model':{'type':'minecraft:model','model':f'yeepmod:block/{name}_item'}},f'items/{name}.json')
+    D({'variants':{f'facing={f},part={k}':{'model':f'yeepmod:block/{name}_0',**({'y':y} if y else {})} for f,y in FY for k in (0,1)}},f'blockstates/{name}.json')
+    rows.append([name,'stone',2,0,'sized',1,'0,0,0:0,0,0,16,16,16','N','']); TAG[name]=(f'Sky Island {i+1}','/loose/sky_island',None)
+_p.dump(ISO,open('iso.pkl','wb'))
 write_sheets()
 seen_g={TAG[r[0]][0] for r in rows if r[7]=='G'}
 for r in rows:

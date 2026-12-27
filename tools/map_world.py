@@ -1,7 +1,7 @@
 # Builds the Go Deep surface as a Minecraft world: terrain shapes, hub, plots, trees and the first caves, from the game's own scene.
 import pickle,re,struct,zlib,gzip,os,json,math,sys,collections,shutil,numpy as np
 S,BL=pickle.load(open('/mnt/user-data/uploads/Go Deep/Minecraft mod/work/scene.pkl','rb')); GP,GM,GX=pickle.load(open('/home/claude/x/gd.pkl','rb'))
-J='/home/claude/b/jar/'; Y0=100; R=126; HB=72                      # surface height, half width in blocks, depth in blocks (1 m = 2 blocks)
+J='/home/claude/b/jar/'; Y0=100; R=126; HB=160; H0=72                      # surface height, half width in blocks, depth in blocks (1 m = 2 blocks)
 X0,Z0=-R,-R; H=(-64,320)
 pal=['minecraft:air']; pid={'minecraft:air':0}
 def B(n):
@@ -49,7 +49,9 @@ def shape(t,s,M,mat):
     ins=dist<=0; cur=W[sl]; mask=mode2=None
     if 'Coverage' in head and re.search(r'Thickness: [\d.]+\s+Noise:\s+Enabled: 1',head) and mode==2:
         nh=head.split('  Noise:')[1]; ins&=(noise(P*num(nh,'Frequency',1)*v3(nh,'FrequencyAxes'),num(nh,'Seed')+9)*.5+.5)<=.25+.5*num(nh,'Coverage',1)
+    if CAVE and mode and sec[0] and sec[1]: TOPS.append((sl,ins,mat(sec[1])))
     if mode==0: cur=np.where(ins,0,cur)
+    elif mode==2 and prim==0: return
     elif mat(prim) is None: return
     elif mode==1: cur=np.where(ins,mat(prim),cur)
     else: cur=np.where(ins&(cur>0),mat(prim),cur)
@@ -59,12 +61,12 @@ MAT={1:'minecraft:grass_block[snowy=false]',2:'minecraft:grass_block[snowy=false
 def surf(m): return B(MAT[m]) if m in MAT else None
 def prims(L,mat,pre=''):
     for p,M,a,c in L:
-        if not a or not p.startswith(pre): continue
+        if not a or not p.startswith(pre) or re.search('/BlockySkyIsland_[23]',p): continue
         for t,s in c.items():
             if t.startswith('TerrainPrimitive_') and 'Empty' not in t and 'Spectrum' not in t: 
-                if num(s,'Mode')==2 and int(num(s,'PrimaryMaterial'))==0: continue
+                if not CAVE and num(s,'Mode')==2 and int(num(s,'PrimaryMaterial'))==0: continue
                 shape(t[17:],s,M,mat)
-TOP=[]; G=S['Game']
+TOP=[]; TOPS=[]; CAVE=False; G=S['Game']
 # ---- the ground: a square slab like the game's plot of land, soil then deeper dirt then rock
 iy=lambda m: int(round(m*2))+Y0+64
 yy=np.arange(384)-64-Y0
@@ -74,12 +76,17 @@ W[low]=np.where(d<4+n1,B('minecraft:dirt'),np.where(d<11+n1*1.6,B('minecraft:coa
 W[low]=np.where((d>9)&(n2>.42),B('minecraft:coarse_dirt'),W[low]); W[iy(0)-1]=B(MAT[1])
 for o,f,t,dm in (('coal_ore',.33,.56,5),('iron_ore',.35,.6,9),('copper_ore',.31,.6,7),('clay',.2,.62,3)):       # Go Deep's own ores, in small clumps
     q=noise(P[low]*f*1.7,{'coal_ore':11,'iron_ore':23,'copper_ore':31,'clay':43}[o]); W[low]=np.where((q>t)&(d>dm),B('minecraft:'+o),W[low])
+# below about 70 blocks: the mushroom caves' hard rock with seams of the weaker one
+deepz=d>36+n1*1.5; n3=noise(P[low]*.09,6); W[low]=np.where(deepz,np.where(n3>.3,B('minecraft:tuff'),np.where(np.isin(W[low],[B('minecraft:'+o) for o in ('coal_ore','iron_ore','copper_ore')]),W[low],B('minecraft:deepslate[axis=y]'))),W[low])
+for o in ('coal_ore','iron_ore','copper_ore'): W[low]=np.where(deepz&(W[low]==B('minecraft:'+o)),B('minecraft:deepslate_'+o),W[low])
 prims(G,surf,'/BiomeManager/Surface')
 # grass on top wherever the slope allows it
 for sl,ins,m,ang in TOP:
     cur=W[sl]; full=W; up=np.zeros_like(cur); iy_=sl[0]; up=W[np.minimum(iy_+1,383),sl[1],sl[2]]; cur=np.where(ins&(cur>0)&(up==0)&(cur!=B('minecraft:stone')|(ang>40)),m,cur); W[sl]=cur
 # ---- caves: the game's entrance under the hub, then its own cave rooms joined by tunnels
-cave=lambda m:{4:0,5:B('minecraft:coarse_dirt'),17:B('minecraft:moss_block'),16:B('minecraft:moss_block')}.get(m,B('minecraft:stone'))
+cave=lambda m:{4:0,5:B('minecraft:coarse_dirt'),17:B('minecraft:mossy_cobblestone'),16:B('minecraft:moss_block')}.get(m,B('minecraft:stone'))
+mush=lambda m:{4:0,2:0,8:B('minecraft:deepslate[axis=y]'),18:B('minecraft:mycelium[snowy=false]'),19:B('minecraft:tuff')}.get(m,B('minecraft:deepslate[axis=y]'))
+CAVE=True
 prims(G,cave,'/BiomeManager/Biome_0')
 def bounds(L):
     lo,hi=np.full(3,1e9),np.full(3,-1e9)
@@ -91,8 +98,12 @@ def bounds(L):
 ROOMS=[]; spots=[('cavern_b0_lg_complex_0',-34,-17,-30),('cavern_b0_lg_centerPOI_1',36,-19,-28),('cavern_b0_lg_simple_0',38,-17,32),('cavern_b0_lg_complex_4',-36,-20,32),('cavern_b0_md_simple_1',0,-14,34),('cavern_b0_md_simple_0',-2,-15,-36),('cavern_b0_treasure_frogSwamp',-42,-24,0),('cavern_b0_lg_traverse_0',34,-24,2),('cavern_b0_sm_complex_1',14,-20,-14),('cavern_b0_sm_simple_0',-16,-19,14)]
 placed=[]
 for n,x,y,z in spots:
-    L=S[n]; r0=L[0][1]; lo,hi=bounds(L); c=(lo+hi)/2; T=np.eye(4); tgt=np.array([x,y,z],float); half=(hi-lo)/2; tgt[1]=np.clip(tgt[1],-HB/2+2.5+min(half[1],14),-4.5-min(half[1],12)); tgt[[0,2]]=np.clip(tgt[[0,2]],-61+half[[0,2]].clip(0,40),61-half[[0,2]].clip(0,40)); T[:3,3]=tgt-c
+    L=S[n]; r0=L[0][1]; lo,hi=bounds(L); c=(lo+hi)/2; T=np.eye(4); tgt=np.array([x,y,z],float); half=(hi-lo)/2; tgt[1]=np.clip(tgt[1],-H0/2+2.5+min(half[1],14),-4.5-min(half[1],12)); tgt[[0,2]]=np.clip(tgt[[0,2]],-61+half[[0,2]].clip(0,40),61-half[[0,2]].clip(0,40)); T[:3,3]=tgt-c
     L2=[(p,T@M,a,c_) for p,M,a,c_ in L]; before=W.copy(); prims(L2,cave); ROOMS.append((n,tgt,L2)); changed=(before>0)&(W==0); print(n,tgt.round(1),half.round(1),'dug',int(changed.sum()))
+SP1=[('cavern_b1_entrance',0,-50,4),('cavern_b1_lg_trench_0',30,-60,-30),('cavern_b1_md_simple_0',-36,-55,-32),('cavern_b1_md_simple_1',-36,-60,32),('cavern_b1_md_simple_2',36,-54,34),('cavern_b1_sm_simple_0',-2,-64,-38),('cavern_b1_sm_simple_2',0,-62,40),('cavern_b1_sm_simple_1',42,-64,4)]; n0=len(ROOMS)
+for n,x,y,z in SP1:
+    L=S[n]; lo,hi=bounds(L); c=(lo+hi)/2; T=np.eye(4); tgt=np.array([x,y,z],float); half=(hi-lo)/2; tgt[1]=np.clip(tgt[1],-HB/2+2.5+min(half[1],15),-39-min(half[1],10)); tgt[[0,2]]=np.clip(tgt[[0,2]],-61+half[[0,2]].clip(0,40),61-half[[0,2]].clip(0,40)); T[:3,3]=tgt-c
+    L2=[(p,T@M,a,c_) for p,M,a,c_ in L]; before=W.copy(); prims(L2,mush); ROOMS.append((n,tgt,L2)); print(n,tgt.round(1),half.round(1),'dug',int(((before>0)&(W==0)).sum()))
 def tunnel(a,b,r=1.9):
     a,b=np.array(a,float),np.array(b,float); n=int(np.linalg.norm(b-a)*2)+2; side=np.cross(b-a,[0,1,0]); side/=max(1e-6,np.linalg.norm(side)); 
     for i in range(n+1):
@@ -105,9 +116,16 @@ K={n:core(L2) for n,_,L2 in ROOMS}; nm=[n for n,*_ in spots]; e=np.array([0,-5.2
 near=[(e+[-4,0,-1],nm[9]),(e+[2,0,-4.6],nm[8]),(e+[0,0,5.2],nm[4]),(e+[5,0,1],nm[7])]
 for a,b in near: tunnel(a,K[b])
 for a,b in ((8,1),(8,5),(5,0),(0,6),(9,6),(9,3),(3,4),(4,2),(2,7),(7,1)): tunnel(K[nm[a]],K[nm[b]])
+M1=[n for n,*_ in SP1]
+tunnel(K[nm[6]],K[M1[0]],2.3); tunnel(K[nm[7]],K[M1[0]],2.3)          # two ways down into the mushroom caves
+for a,b in ((0,1),(0,2),(0,3),(0,4),(1,5),(2,5),(3,6),(4,6),(1,7),(4,7)): tunnel(K[M1[a]],K[M1[b]],2.2)
+# floors get the material the game puts on top
+air1=np.concatenate([W[1:]==0,np.ones_like(W[:1],bool)])
+for sl,ins,m in TOPS: cur=W[sl]; W[sl]=np.where(ins&(cur>0)&air1[sl],m,cur)
+CAVE=False
 W[iy(-HB/2)]=B('minecraft:bedrock[]'.replace('[]',''))
 # moss on some cave floors
-f=(W[1:-1]>0)&(W[2:]==0); zone=np.zeros_like(f); zone[iy(-HB/2):iy(-4)]=True; mm=noise(P[1:-1]*.13,8)>.12; W[1:-1]=np.where(f&zone&mm&(W[1:-1]!=B('minecraft:bedrock')),B('minecraft:moss_block'),W[1:-1])
+f=(W[1:-1]>0)&(W[2:]==0); zone=np.zeros_like(f); zone[iy(-34):iy(-4)]=True; mm=noise(P[1:-1]*.13,8)>.3; W[1:-1]=np.where(f&zone&mm&(W[1:-1]!=B('minecraft:bedrock')),B('minecraft:moss_block'),W[1:-1])
 ms=W==B('minecraft:moss_block'); air=np.pad(W==0,1); seen=np.zeros_like(ms)
 for ax in range(3):
     for d_ in(0,2):
@@ -150,7 +168,7 @@ def truth(L,i,D):                              # the object's real points in blo
     if A is None: return None
     out=[]
     for o in ps: v=GM[o['mesh']]['v'][np.unique(np.concatenate([x.reshape(-1) for x in GM[o['mesh']]['subs']]))]; out.append((np.c_[v,np.ones(len(v))]@(A@o['M']).T)[:,:3])
-    v=np.concatenate(out); return np.stack([v[:,0]*2,v[:,1]*2+Y0,-v[:,2]*2],1)
+    v=np.concatenate(out); return np.stack([v[:,0]*2,v[:,1]*2+Y0,-v[:,2]*2],1),A,ps
 def put(x,y,z,s,force=True):
     if -R<=x<R and -R<=z<R and -64<=y<320 and (force or W[y+64,z+R,x+R]==0): W[y+64,z+R,x+R]=B(s); return True
 def fit(name,T):
@@ -159,7 +177,7 @@ def fit(name,T):
     if len(parts)>1:
         U=[tuple(map(int,q.split(':')[0].split(','))) for q in parts[1].split(';')]; k=parts[2]; opts.append((True,U,np.stack([1-C[:,1],C[:,0],C[:,2]],1) if k=='beam' else np.stack([C[:,0],1-C[:,2],C[:,1]],1)))
     elif f'{name}' in TILT: 
-        u,k=TILT[name]; U=[tuple(map(int,q.split(':')[0].split(','))) for q in u.split(';')]; dx=-5/16 if name.startswith('wood_post') else 0; opts.append((True,U,np.stack([1-C[:,1]+dx,C[:,0],C[:,2]],1)))
+        u,k=TILT[name]; U=[tuple(map(int,q.split(':')[0].split(','))) for q in u.split(';')]; dx=0; opts.append((True,U,np.stack([1-C[:,1]+dx,C[:,0],C[:,2]],1)))
     best=None; tl,th,tm=T.min(0),T.max(0),T.mean(0)
     for up,cells,c in opts:
         for f,(fn,sp) in enumerate(F):
@@ -173,13 +191,43 @@ for n,s in spec.items():
 stat=collections.Counter(); bad=[]
 CUBE={'wood':'gd_wood_1x1','stone':'gd_stone_1x1','iron':'gd_iron_1x1','concrete':'gd_concrete_1x1','smoothStone':'gd_smooth_stone_1x1','brick':'gd_brick_1x1','log':'gd_log_1x1'}
 GROUND={'minecraft:grass_block[snowy=false]','minecraft:dirt','minecraft:coarse_dirt','minecraft:stone','minecraft:grass_block'}
+# which way things really face. Whole-prefab blocks: the game's own rotation. Older single-mesh blocks: compare coloured surfaces.
+NEW={x[0] for x in json.load(open('/home/claude/b/reg3.json'))[0]}; FL=[]; turned=collections.Counter(); RES=[]; AG=[]
+VW={}; _v=open('view.py').read().split('CUB={')[0].replace("W,pal=pickle.load(open('w.pkl','rb')); ",'').replace('R=126','pass'); exec(_v,VW)
+def colored(ps,A):
+    o=[]
+    for q in ps:
+        m=GM[q['mesh']]; t=np.concatenate([x for x in m['subs'] if len(x)]); v=(np.c_[m['v'],np.ones(len(m['v']))]@(A@q['M']).T)[:,:3]; p=v[t]; ar=np.linalg.norm(np.cross(p[:,1]-p[:,0],p[:,2]-p[:,0]),axis=1); c=m['col'][t[:,0],:3]; c=np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-9)**(1/2.4)-.055); o.append((p.mean(1)*[2,2,-2]+[0,Y0,0],c,ar))
+    return [np.concatenate(x) for x in zip(*o)]
+def face(name,b,A,ps):
+    from scipy.spatial import cKDTree
+    err,fn,up,cells,off,sp=b
+    if up: return b
+    if name in NEW:
+        D_=np.diag([1,1,-1.]); Rm=D_@A[:3,:3]@D_; Rm=Rm/np.linalg.norm(Rm,axis=0)
+        if Rm[1,1]<.9: return b
+        j=int(np.argmax([sum(np.dot(sp_(*e),(Rm[0]*0+Rm)[[0,2]]@np.array([e[0],0,e[1]])) for e in ((1,0),(0,1))) for _,sp_ in F])); cand=[j]; rule=j; cand=range(4)
+    else: cand=range(4); rule=None
+    C=[];P=[]
+    for i,c in enumerate(cells):
+        g=VW['model'](f'yeepmod:{name}['+','.join(f'{k}={v}' for k,v in {'facing':'south','part':i,**({'upright':'false'} if 'upright' in PROPS[name] else {}),**({'open':'false'} if 'open' in PROPS[name] else {})}.items())+']')
+        if g and len(g[0]): P.append(g[0].mean(1)+c); C.append(g[1])
+    if not P: return b
+    P=np.concatenate(P); C=np.concatenate(C); tp,tc,ta=colored(ps,A); tl,th=tp.min(0),tp.max(0); opts_=[]
+    for j in cand:
+        fn_,sp_=F[j]; q=P.copy(); x,z=sp_(P[:,0]-.5,P[:,2]-.5); q[:,0]=x+.5; q[:,2]=z+.5; mid=((tl+th)-(q.min(0)+q.max(0)))/2; o=np.round(mid); d,_=cKDTree(np.c_[q+mid,C*.7]).query(np.c_[tp,tc*.7]); e=(d*ta).sum()/ta.sum()
+        opts_.append((e,fn_,o.astype(int),sp_))
+    best=min(opts_,key=lambda q:q[0]) if rule is None else opts_[rule]
+    if rule is not None: AG.append((name,round(best[0]-min(o_[0] for o_ in opts_),3),best[1],min(opts_,key=lambda q:q[0])[1],round(max(o_[0] for o_ in opts_)-min(o_[0] for o_ in opts_),3)))
+    if best[1]!=fn: turned[name]+=1
+    return (err,best[1],up,cells,best[2] if name not in NEW or best[1]!=fn else off,best[3])
 def err_big(n,b): return b[0]>=.8 and n.startswith('natural') and len(spec[modname(n)].split(';'))<=10 and ('1x1' in n)
 def place(n,L,i):
     name=modname(n)
     if not name: stat['no such block']+=1; bad.append(n); return
     T=truth(L,i,0)
     if T is None: stat['no mesh']+=1; bad.append(n); return
-    b=fit(name,T); big=re.match(r'(wood|stone|iron|concrete|smoothStone|brick|log)_(slope)?',n)
+    T,A_,ps_=T; b=fit(name,T); b=face(name,b,A_,ps_); big=re.match(r'(wood|stone|iron|concrete|smoothStone|brick|log)_(slope)?',n)
     if b[0]>1.2 and big and 'slope' not in n and 'post' not in n and 'wall' not in n:      # turned in a way the mod's block can't be: build it from cubes
         l,h=np.round(T.min(0)).astype(int),np.round(T.max(0)).astype(int); h=np.maximum(h,l+1)
         for x in range(l[0],h[0]):
@@ -193,6 +241,7 @@ def place(n,L,i):
         for _ in range(3):
             if pal[W[int(np.clip(off[1]+64,0,383)),int(np.clip(off[2]+R,0,2*R-1)),int(np.clip(off[0]+R,0,2*R-1))]] in GROUND: off=off+[0,1,0]
     props=PROPS[name]
+    RES.append((name,n,fn,up,T,cells,off))
     for i,c in enumerate(cells):
         a,z=sp(c[0],c[2]); v={'facing':fn,'part':str(i),**({'upright':str(up).lower()} if 'upright' in props else {}),**({'open':'false'} if 'open' in props else {})}
         put(a+off[0],c[1]+off[1],z+off[2],force=not(LEAFY(name) and (a or z)),s=f'yeepmod:{name}['+','.join(f'{k}={v[k]}' for k in sorted(v))+']')
@@ -206,13 +255,13 @@ def blocks(L,pre='',only=None):
     skip=None; k=0
     for i,(p,M,a,c) in enumerate(L):
         if skip and p.startswith(skip): continue
-        if not a or not p.startswith(pre): continue
+        if not a or not p.startswith(pre) or re.search('/BlockySkyIsland_[23]',p): continue
         n=re.sub(r' ?\(\d+\)$','',p.split('/')[-1]).strip()
         if n in BL: skip=p+'/'; place(n,L,i); k+=1
     return k
 print('hub etc',blocks(G),dict(stat))
 for n,_,L2 in ROOMS: blocks(L2)
-print('with caves',dict(stat),collections.Counter(map(str,bad)).most_common(12))
+pickle.dump(RES,open('res.pkl','wb')); print('RULE',len(AG),'clear shapes',sum(a_[4]>.02 for a_ in AG),'disagree',[a_ for a_ in AG if a_[1]>.02]); print('turned',sum(turned.values()),dict(turned)); print('with caves',dict(stat),collections.Counter(map(str,bad)).most_common(12))
 # ---- scattered plants the game grows by itself: trees, bushes, flowers and rocks on open ground, away from hub and plots
 rg=np.random.default_rng(11); grass=B(MAT[1]); deco=[('gd_natural_tree_oak_1x1x8_0',3),('gd_natural_tree_pine_1x1x8_0',3),('gd_natural_tree_pine_1x1x10_0',2),('gd_natural_tree_oak_1x1x10_0',2),('gd_natural_sprig_oak_1x1x6_0',4),('gd_natural_sprig_pine_1x1x4_0',4),('gd_natural_surface_bush_common_large_2x2_0',6),('gd_natural_surface_bush_common_medium_1x1_0',10),('gd_natural_surface_bush_common_small_1x1_0',14),('gd_natural_rock_1x1_0',6),('gd_natural_rock_1x1_1',6)]+[(f'gd_natural_foliage2_1x1_{i}',26) for i in range(6)]+[(f'gd_natural_surface_flower_sia_{s}_1x1_0',12) for s in('small','medium','large')]
 deco=[(n,w) for n,w in deco if n in spec]; wt=np.array([w for _,w in deco],float); cnt=0
@@ -222,18 +271,26 @@ def drop(name,x,y,z,fc='south'):
     cs=[tuple(map(int,q.split(':')[0].split(','))) for q in spec[name].split('@')[0].split(';')]
     for i,c in enumerate(cs): 
         v={'facing':fc,'part':str(i),**({'upright':'false'} if 'upright' in PROPS[name] else {})}; put(x+c[0],y+c[1],z+c[2],force=not(LEAFY(name) and (c[0] or c[2])),s=f'yeepmod:{name}['+','.join(f'{k}={v[k]}' for k in sorted(v))+']')
-for _ in range(5200):
+for _ in range(3600):
     x,z=rg.integers(-R+3,R-3,2); col=W[:,z+R,x+R]; top=np.where(col>0)[0][-1]; plot=abs(x)<84 and 28<abs(z)<100; hub=math.hypot(x,z)<34
     if col[top]!=grass: continue
     n=deco[rg.choice(len(deco),p=wt/wt.sum())][0]
     if (plot or hub) : continue
     if can(n,x,top-63,z): drop(n,x,top-63,z); cnt+=1
-f=(W[:-1]>0)&(W[1:]==0); f[:iy(-HB/2)+1]=False; f[iy(-4):]=False; cy,cz,cx=np.where(f); cdeco=[('light_plant',2),('gd_natural_lush_cave_fern_1x1_1',5),('gd_natural_lush_cave_fern_1x1_2',5),('cave_fern',5),('gd_natural_lush_cave_rock_1x1_0',2),('gd_natural_lush_cave_rock_1x1_2',2),('cattail',2),('gd_natural_lush_cave_light_plant_1x1_1',2)]; cdeco=[c for c in cdeco if c[0] in spec]; cw=np.array([w for _,w in cdeco],float); cc=0
-for i in rg.choice(len(cy),min(len(cy),2600),replace=False):
+f=(W[:-1]>0)&(W[1:]==0); f[:iy(-35)]=False; f[iy(-4):]=False; cy,cz,cx=np.where(f); cdeco=[('gd_natural_lush_cave_fern_1x1_1',5),('gd_natural_lush_cave_fern_1x1_2',5),('cave_fern',5),('gd_natural_lush_cave_rock_1x1_0',2),('gd_natural_lush_cave_rock_1x1_2',2),('cattail',2),('gd_natural_lush_cave_light_plant_1x1_1',2)]; cdeco=[c for c in cdeco if c[0] in spec]; cw=np.array([w for _,w in cdeco],float); cc=0
+for i in rg.choice(len(cy),min(len(cy),1800),replace=False):
     n=cdeco[rg.choice(len(cdeco),p=cw/cw.sum())][0]; x,y,z=cx[i]-R,cy[i]-63,cz[i]-R
-    if W[cy[i],cz[i],cx[i]]==B('minecraft:moss_block') or n=='light_plant':
+    if W[cy[i],cz[i],cx[i]]==B('minecraft:moss_block') or rg.random()<.25:
         if can(n,x,y,z): drop(n,x,y,z); cc+=1
-print('plants',cnt,'in caves',cc)
+f=(W[:-1]>0)&(W[1:]==0); f[:iy(-HB/2)+1]=False; f[iy(-37):]=False; cy,cz,cx=np.where(f); mc=0
+md=[(n,w) for n,w in [('gd_natural_tree_mushroom_3x3x10_0',1),('gd_natural_tree_mushroom_1x1x8_0',3),('gd_natural_mush_cave_mushflat_4x8x4',1),('gd_natural_mush_cave_mushflat_4x4x2',3),('gd_natural_mush_cave_mushflat_3x3x2',5),('gd_natural_mush_cave_round_shroom_1x1_1',10),('gd_natural_mush_cave_round_shroom_1x1_2',7),('gd_natural_mush_cave_pointy_shroom_1x1_1',10),('gd_natural_mush_cave_pointy_shroom_1x1_2',7),('round_shroom',8),('pointy_shroom',8),('gd_natural_sprig_mushroom_1x1x4_0',6),('gd_natural_surface_mushroom_medium_1x1_0',8),('gd_natural_surface_mushroom_small_1x1_0',8),('gd_natural_mushroom_1x1_1',5),('boomshroom',2)] if n in spec]; mw=np.array([w for _,w in md],float)
+for i in rg.choice(len(cy),min(len(cy),1500),replace=False):
+    if W[cy[i],cz[i],cx[i]]!=B('minecraft:mycelium[snowy=false]') and rg.random()>.3: continue
+    n=md[rg.choice(len(md),p=mw/mw.sum())][0]; x,y,z=cx[i]-R,cy[i]-63,cz[i]-R; k=len(spec[n].split(';'))
+    if k>30 and (W[cy[i]+1:cy[i]+14,cz[i],cx[i]]>0).any(): continue            # big ones need headroom
+    if can(n,x,y,z): drop(n,x,y,z); mc+=1
+print('plants',cnt,'in caves',cc,'mushrooms',mc,{pal[k]:int(v) for k,v in zip(*np.unique(W,return_counts=True)) if pal[k].startswith('minecraft')})
+np.save('core1.npy',np.array([[k[0]*2,k[1]*2+Y0,-k[2]*2] for k in [K[n] for n in M1+[nm[0],nm[6]]]]))
 # ---- plots and islands: display objects using the game's own models, at their exact places (even between blocks) and any size
 PLACE=pickle.load(open('/home/claude/b/place.pkl','rb')); F3=np.diag([1.,1.,-1.]); DISP=[]; TEXT=[]; ISLE=['e0269e3811b1cf64da2979c2547e8da0','440717f9bcd2b3b4f9be07c7f91f1d87','f382994d10b2b464dbf698a3ded39df2']
 def show(key,name,M,at,far=False):
@@ -251,7 +308,7 @@ for p,M,a,c in G:
 for l in open('/home/claude/w3/ropes.txt'):
     a,b=np.array(eval(l)); d=b-a; n=np.linalg.norm(d); d/=n; M=np.eye(4); M[:3,0]=d*n/.5; M[:3,2]=np.cross(d,[0,1,0]); m_=(a+b)/2; M[:3,3]=[m_[0],0,m_[2]]; show('plotMarker_rope','gd_plot_marker_rope',M,2*F3@m_+[0,Y0,0])
 OB,BM=pickle.load(open('/mnt/user-data/uploads/Go Deep/Minecraft mod/work/bg.pkl','rb'))
-for p,M,q in OB: i_=ISLE.index(q); show(f'floatingIsland_rock_{i_}',f'gd_floating_island_rock_{i_}',M,[.5,330.,.5],True)
+for n,(o,sz) in pickle.load(open('/home/claude/b/iso.pkl','rb')).items(): at=np.array([.5,330.,.5]); DISP.append((n,np.c_[np.eye(3)*sz,o-at],at,True))
 BP=[(int(re.search(r'_(\d+)$',p)[1]),2*F3@M[:3,3]) for p,M,a,c in G if 'BasePlot' in c]; o1=1-min(n for n,_ in BP)
 TEXT=sorted({(*t.round(3).tolist(),y,min(BP,key=lambda b:np.hypot(*(b[1]-t)[[0,2]]))[0]+o1) for t,y in TEXT},key=lambda t:t[4])
 print('displays',len(DISP),collections.Counter(d[0] for d in DISP),'signs',TEXT)

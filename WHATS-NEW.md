@@ -1,6 +1,29 @@
 # What's new
 
-Newest first. Everything here was tested with scripts, not yet in the real 26.3 game. If something breaks, send `logs/latest.log`.
+Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
+
+## December 26, 2026: map fixes, mushroom caves, mod 1.16.3, textures v8, shaders v5 and v3
+
+![The caves](go-deep-caves.png)
+
+### Go Deep Map
+- **Mushroom caves** from the game, about 70 blocks down, with two tunnels leading to them.
+- **Less moss.** Lush cave walls are now rock with some moss on it, and full moss is only on floors.
+- **Objects face the right way.** Facing now comes from the game's own data, and every object was compared with where the game has it. Most are within a quarter block, and some big ones are half a block off because Minecraft can't place between blocks.
+- **Trees have their roots in the ground.**
+- **Background islands are blocky** and still show at 8 render distance.
+- Removed the two small floating islands at the map edges.
+- **Less lag:** fewer plants, and lighter plant models. If you built on the old map, keep a copy, because this one is a new world.
+
+### Mod 1.16.3
+- **Lying posts float** in the middle of their block, like in Go Deep. This also moves posts you already placed.
+- 24 heavy plants and trees use the game's own lighter models.
+
+### Textures v8
+- New moss, mossy cobblestone and mycelium. Colors are matched by eye.
+
+### Both shaders
+- Pits and shaded spots are no longer brighter than open ground at night.
 
 ## December 26, 2026: the map, mod 1.16.2, textures v7, shader updates
 

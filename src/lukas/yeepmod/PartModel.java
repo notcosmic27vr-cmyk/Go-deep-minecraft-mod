@@ -5,7 +5,7 @@ import com.google.gson.JsonObject;
 import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
-import java.lang.ref.WeakReference;
+import java.lang.ref.SoftReference;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
@@ -99,7 +99,7 @@ public class PartModel implements UnbakedModelDeserializer {
         private final String mode;
         private final Material.Baked material;
         private final QuadTransform turn;
-        private WeakReference<Mesh> built = new WeakReference<>(null);
+        private SoftReference<Mesh> built = new SoftReference<>(null);
 
         Lazy(Shape shape, int part, String mode, Material.Baked material, QuadTransform turn) {
             this.shape = shape;
@@ -120,7 +120,7 @@ public class PartModel implements UnbakedModelDeserializer {
 
         private Mesh mesh() {
             Mesh m = built.get();
-            if (m == null) built = new WeakReference<>(m = build(Integer.MAX_VALUE));
+            if (m == null) built = new SoftReference<>(m = build(Integer.MAX_VALUE));
             return m;
         }
 

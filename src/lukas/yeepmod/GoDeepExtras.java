@@ -43,6 +43,7 @@ public class GoDeepExtras implements ModInitializer {
                 if (line.isBlank()) continue;
                 String[] f = line.split("\\|", -1);   // name|sound|strength|light|kind|parts|shape|tab
                 Item item = add(f[0], f[1], Float.parseFloat(f[2]), Integer.parseInt(f[3]), f[4], Integer.parseInt(f[5]), f[6], f.length > 8 ? f[8] : null);
+                if (f[7].equals("N")) continue;           // only for the map
                 if (f[7].equals("Y")) { if (yeeps != null) yeeps.add(item); }
                 else if (f[7].equals("W")) { if (wood != null) addWood(wood, f[0], item); }
                 else if (tab != null) tab.add(item);

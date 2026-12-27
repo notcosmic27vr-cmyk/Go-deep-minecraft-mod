@@ -12,6 +12,17 @@ assert b.count(o)==1; open(p,'wb').write(b.replace(o,b'\x01'+len(n).to_bytes(2,'
 # all of YeepMod's plain shapes become the easier-to-place kind
 b=open(p,'rb').read(); a=b'lukas/yeepmod/ShapeBlock'; o=b'\x01'+len(a).to_bytes(2,'big')+a; n=b'lukas/yeepmod/TiltBlock'; assert b.count(o)==1; open(p,'wb').write(b.replace(o,b'\x01'+len(n).to_bytes(2,'big')+n))
 open(J+'/godeep_tilt.txt','w').write(''.join(f'{k}|{v[0]}|{v[1]}\n' for k,v in json.load(open('tilt.json')).items()))
+# wooden posts run through the middle of the block, like in the game
+rz=[]
+for l in open('specs.txt'):
+    f=l.rstrip('\n').split('|')
+    if f[1] in ('wood_post_1x1','wood_post_1x2','wood_post_1x4','wood_post_1x8'):
+        up=';'.join(c.split(':')[0]+':'+' '.join(','.join(str(int(v)+(5 if i%3==1 else 0)) for i,v in enumerate(b.split(','))) for b in c.split(':')[1].split()) for c in f[3].split(';')); rz.append(f[3]+'|'+up)
+        for i in range(len(f[3].split(';'))):
+            q=J+f'/assets/yeepmod/models/block/{f[1]}_{i}.json'; o=json.load(open(q)); t=o['triangles']
+            o['triangles']=[[(v+.3125 if (k%5)==1 else v) for k,v in enumerate(r)] for r in t] if isinstance(t[0],list) else [(v+.3125 if (k%5)==1 else v) for k,v in enumerate(t)]
+            json.dump(o,open(q,'w'),separators=(',',':'))
+open(J+'/godeep_raise.txt','w').write('\n'.join(rz)+'\n'); print('raised',rz[0])
 reg2,titles2,craft2,shapes2=json.load(open('reg2.json')); reg2=[x for x in reg2 if x[0] not in new3]; titles2={k:v for k,v in titles2.items() if k not in new3}
 reg=json.load(open('reg.json')); L=json.load(open(J+'/assets/yeepmod/lang/en_us.json'))
 plant={'boomshroom','cave_mushroom','round_shroom','pointy_shroom','light_plant','cave_fern','cattail'}
@@ -82,7 +93,7 @@ for c in cols:
 base={'wood':'#minecraft:planks','stone':'minecraft:stone','metal':'minecraft:iron_ingot','vegetation':'#minecraft:wool','glass':'minecraft:glass','dirt':'minecraft:dirt'}
 for x in reg3:
     n=x[0]; t,p,c=tag3[n]
-    if c: continue                                                # keeps its own recipe
+    if c or x[7]=='N': continue                                                # keeps its own recipe
     b=base[x[1]]
     for a,z in {'/brick/':'minecraft:bricks','/smoothStone/':'minecraft:smooth_stone','/stone/':'minecraft:cobblestone','/stone_wall/':'minecraft:cobblestone','/concrete/':'minecraft:gray_concrete','/log/':'#minecraft:logs','natural/':'minecraft:moss_block'}.items():
         if a in p: b=z
@@ -95,8 +106,8 @@ ax['values']+=['yeepmod:'+n for n,s in sd.items() if s in('wood','pot')]; json.d
 old=['dark_furnace','sandstone_furnace','smart_storage','smart_storage_input','smart_storage_output','copper_chest','warp_beacon']
 json.dump({'values':['yeepmod:'+n for n,s in sd.items() if s in('metal','stone')]+['yeepmod:'+n for n in old if 'yeepmod:'+n not in ax['values']]},open(T+'pickaxe.json','w'))
 sv=json.load(open(T+'shovel.json')); sv['values']+=['yeepmod:'+n for n,s in sd.items() if s=='dirt']; json.dump(sv,open(T+'shovel.json','w'))
-m=json.load(open(J+'/fabric.mod.json')); m['version']='1.16.2'; m['entrypoints']['main'].append('lukas.yeepmod.GoDeepExtras'); m['entrypoints']['client'].append('lukas.yeepmod.GoDeepClient'); json.dump(m,open(J+'/fabric.mod.json','w'))
-os.makedirs('/mnt/user-data/outputs',exist_ok=True); out='/mnt/user-data/outputs/yeepmod-1.16.2.jar'
+m=json.load(open(J+'/fabric.mod.json')); m['version']='1.16.3'; m['entrypoints']['main'].append('lukas.yeepmod.GoDeepExtras'); m['entrypoints']['client'].append('lukas.yeepmod.GoDeepClient'); json.dump(m,open(J+'/fabric.mod.json','w'))
+os.makedirs('/mnt/user-data/outputs',exist_ok=True); out='/mnt/user-data/outputs/yeepmod-1.16.3.jar'
 z=zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9)
 z.write(J+'/META-INF/MANIFEST.MF','META-INF/MANIFEST.MF')
 for r,_,fs in os.walk(J):

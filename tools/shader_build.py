@@ -227,6 +227,8 @@ void main() {
   #endif
     // cave / minimum light, tinted by the area
     float up = .72 + .28 * n.y + .10 * abs(n.x);
+    // seen from outside, a pit or a shaded corner is never brighter than the open ground
+    float outdoors = smoothstep(.1, .5, float(eyeBrightnessSmooth.y) / 240.);
   #ifdef NO_SKY
     #ifdef YEEPS
     light += lin(e.amb) * 2.8 * up;
@@ -237,9 +239,13 @@ void main() {
     #endif
   #else
     #ifdef YEEPS
-    light += lin(e.amb) * 2.6 * up * (1. - .9 * sky);
+    vec3 cave = lin(e.amb) * 2.6 * up, open = lin(e.amb) * 1.9 * up;
+    cave = mix(cave, min(cave, open * .8), outdoors);
+    light += cave * (1. - .9 * sky);
     #else
-    light += (lin(e.amb) * .75 + .06) * up * (1. - .8 * sky);
+    vec3 cave = (lin(e.amb) * .75 + .06) * up, open = lin(e.amb) * mix(.9, 1.9, dayl) * up;
+    cave = mix(cave, min(cave, open * .8), outdoors);
+    light += cave * (1. - .8 * sky);
     #endif
   #endif
     float b = lm.x;
