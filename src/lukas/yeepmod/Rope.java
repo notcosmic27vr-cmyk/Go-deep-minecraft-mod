@@ -130,6 +130,23 @@ public class Rope extends TiltBlock {
         level.playSound(null, b, GoDeepSounds.ZIPLINE, SoundSource.BLOCKS, .8f, 1f);
     }
 
+    /** The cord as the running version of the game writes block states. */
+    private static net.minecraft.nbt.Tag cord() {
+        BlockState s = BuiltInRegistries.BLOCK.getValue(YeepMod.id("gd_zipline_cord")).defaultBlockState();
+        return BlockState.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, s).getOrThrow();
+    }
+
+    /** Ropes tied with 1.17 to 1.21.1 on Minecraft 26.3 were saved as air. Puts the cord back when they load. */
+    static void repair(net.minecraft.world.entity.Entity e, ServerLevel level) {
+        if (!(e instanceof Display.BlockDisplay d) || !d.entityTags().contains("godeep_rope")) return;
+        var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        d.saveWithoutId(out);
+        CompoundTag t = out.buildResult();
+        if (cord().equals(t.get("block_state"))) return;
+        t.put("block_state", cord());
+        d.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), t));
+    }
+
     /** The cord block runs along x and is one block long: stretch it to the length and turn it to point the right way. */
     static CompoundTag data(Vec3 from, Vec3 to) {
         Vec3 x = to.subtract(from), dir = x.normalize();
@@ -138,9 +155,8 @@ public class Rope extends TiltBlock {
         double[] m = {x.x, y.x, z.x, -(y.x + z.x) / 2, x.y, y.y, z.y, -(y.y + z.y) / 2, x.z, y.z, z.z, -(y.z + z.z) / 2, 0, 0, 0, 1};
         ListTag l = new ListTag();
         for (double v : m) l.add(FloatTag.valueOf((float) v));
-        CompoundTag t = new CompoundTag(), s = new CompoundTag();
-        s.putString("Name", "yeepmod:gd_zipline_cord");
-        t.put("block_state", s);
+        CompoundTag t = new CompoundTag();
+        t.put("block_state", cord());
         t.put("transformation", l);
         t.putFloat("view_range", 8);
         return t;

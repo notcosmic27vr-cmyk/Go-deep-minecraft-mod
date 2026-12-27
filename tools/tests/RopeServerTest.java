@@ -1,0 +1,17 @@
+import net.minecraft.core.*;import net.minecraft.core.registries.*;import net.minecraft.resources.Identifier;import net.minecraft.server.level.*;import net.minecraft.world.*;import net.minecraft.world.entity.*;import net.minecraft.world.item.*;import net.minecraft.world.item.context.*;import net.minecraft.world.level.block.*;import net.minecraft.world.phys.*;import java.util.*;
+public class RT implements net.fabricmc.api.ModInitializer{
+ static void p(String s){System.out.println("RT "+s);}
+ static ServerPlayer fake(ServerLevel w)throws Exception{var g=new com.mojang.authlib.GameProfile(UUID.nameUUIDFromBytes("rt".getBytes()),"rt");return new ServerPlayer(w.getServer(),w,g,ClientInformation.createDefault());}
+ static int n(ServerLevel w,String t){int[] c={0};for(Entity e:w.getAllEntities())if(e.entityTags().contains(t))c[0]++;return c[0];}
+ static void place(ServerLevel w,ServerPlayer pl,Item it,BlockPos g){pl.setPos(g.getX()+.5,g.getY()+1,g.getZ()+3.5);ItemStack st=new ItemStack(it,64);pl.setItemInHand(InteractionHand.MAIN_HAND,st);var r=st.useOn(new UseOnContext(pl,InteractionHand.MAIN_HAND,new BlockHitResult(Vec3.atCenterOf(g).add(0,.5,0),Direction.UP,g,false)));p("placed at "+g+" "+r.consumesAction()+" -> "+w.getBlockState(g.above())+" | "+w.getBlockState(g.above(2)));}
+ public void onInitialize(){net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(s->{try{ServerLevel w=s.overworld();ServerPlayer pl=fake(w);
+  for(int cx=-3;cx<=3;cx++)for(int cz=-3;cz<=3;cz++)w.setChunkForced(cx,cz,true);
+  for(int x=-40;x<40;x++)for(int z=-3;z<4;z++)w.setBlock(new BlockPos(x,100,z),Blocks.STONE.defaultBlockState(),3);
+  Item a=BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("yeepmod","zipline_anchor"));p("item "+a);
+  for(int i=0;i<4;i++)try{place(w,pl,a,new BlockPos(i*3,100,0));p("ropes "+n(w,"godeep_rope"));}catch(Throwable t){t.printStackTrace();}
+  for(Entity e:w.getAllEntities())if(e.entityTags().contains("godeep_rope")){var o=net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING,w.registryAccess());e.saveWithoutId(o);p("rope "+o.buildResult());break;}
+  int j=0;for(Entity e:w.getAllEntities())if(j<4&&e.entityTags().contains("godeep_rope")){var o=net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING,w.registryAccess());e.saveWithoutId(o);var t=o.buildResult();p("before "+t.get("block_state"));t.remove("block_state");e.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING,w.registryAccess(),t));o=net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING,w.registryAccess());e.saveWithoutId(o);p("broken "+o.buildResult().get("block_state"));net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.invoker().onLoad(e,w);o=net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING,w.registryAccess());e.saveWithoutId(o);p("repaired "+o.buildResult().get("block_state")+" "+o.buildResult().get("transformation"));j++;}
+  w.destroyBlock(new BlockPos(3,102,0),false);p("after breaking one anchor "+n(w,"godeep_rope"));
+ }catch(Throwable t){t.printStackTrace();}});
+ int[] k={0};net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s->{if(++k[0]==100){p("after 5s ropes "+n(s.overworld(),"godeep_rope"));s.halt(false);}});}
+}

@@ -2,6 +2,13 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
+## December 27, 2026: ziplines show their rope, mod 1.21.2
+
+- **The rope between zipline anchors is visible again.** Anchors did tie themselves together, but on Minecraft 26.3 the rope was saved as air.
+- Ropes you already have appear when the world loads. No need to place the anchors again.
+- **How they work:** a new anchor ties itself to the nearest one within 32 blocks that has a free end. Each anchor takes two ropes. To tie or untie by hand, right-click one anchor, then the other, without a block in your hand.
+- Tested on a real 26.3 Fabric server.
+
 ## December 27, 2026: less repeating, textures v11, map v6
 
 ### Textures v11

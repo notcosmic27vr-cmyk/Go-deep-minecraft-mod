@@ -63,9 +63,9 @@ for k in [*[k for k in I if k not in('blockItem','cosmeticItem','stackItem')],*C
     D({'fabric:type':'yeepmod:part','mesh':n,'part':-1,'textures':{'palette':'yeepmod:block/'+tx,'particle':'yeepmod:block/'+tx},'display':dsp},f'models/item/{n}.json'); D({'model':{'type':'minecraft:model','model':f'yeepmod:item/{n}'}},f'items/{n}.json')
     d=I.get(k,{}); out.append(dict(key=k,id=n,title=d.get('displayName') or CUT[k],stack=d.get('isStackable',1 if k.startswith('resource') else 0),dur=d.get('maxDurability',1000 if 'armor' in k else 0),snd=d.get('soundMaterialType',0),fuel=d.get('combustableFuelAmount',0))); prev.append((n,out[-1]['title'],fs,R,third))
 # the rope between zipline anchors: a hidden block, one block of cord along x
-sk=next(a for a,_,_ in prefab('gd',P['resource_string'])); r_=.045; ring=[(.5+r_*math.cos(d2(45*i+22.5)),.5+r_*math.sin(d2(45*i+22.5))) for i in range(8)]; cord=[]
+sk=next(a for a,_,_ in prefab('gd',P['resource_string'])); r_=.055; ring=[(.5+r_*math.cos(d2(45*i+22.5)),.5+r_*math.sin(d2(45*i+22.5))) for i in range(8)]; cord=[]
 for i in range(8):
-    (y0,z0),(y1,z1)=ring[i],ring[(i+1)%8]; cord.append((sk,np.array([[0,y0,z0],[0,y1,z1],[1,y1,z1],[1,y0,z0]])[::-1],np.array([[.3,.3],[.3,.35],[.6,.35],[.6,.3]])))
+    (y0,z0),(y1,z1)=ring[i],ring[(i+1)%8]; cord.append((sk,np.array([[0,y0,z0],[0,y1,z1],[1,y1,z1],[1,y0,z0]]),np.array([[.3,.3],[.3,.35],[.6,.35],[.6,.3]])))
 cn_='gd_zipline_cord'; store(cn_,[quads(cord,None)],[(0,0,0)]); T_={'palette':'yeepmod:block/item_sheet','particle':'yeepmod:block/item_sheet'}
 D({'fabric:type':'yeepmod:part','mesh':cn_,'part':0,'textures':T_},f'models/block/{cn_}_0.json'); D({'fabric:type':'yeepmod:part','mesh':cn_,'part':-1,'textures':T_},f'models/block/{cn_}_item.json'); D({'model':{'type':'minecraft:model','model':f'yeepmod:block/{cn_}_item'}},f'items/{cn_}.json')
 D({'variants':{f'facing={f},part={k}':{'model':f'yeepmod:block/{cn_}_0',**({'y':y} if y else {})} for f,y in (('south',0),('west',90),('north',180),('east',270)) for k in (0,1)}},f'blockstates/{cn_}.json')
