@@ -41,7 +41,7 @@ public class PartModel implements UnbakedModelDeserializer {
     static synchronized Map<String, Shape> shapes() {
         if (shapes != null) return shapes;
         Map<String, Shape> m = new HashMap<>();
-        try (var in = new DataInputStream(new BufferedInputStream(PartModel.class.getResourceAsStream("/godeep_meshes.bin"), 1 << 16))) {
+        for (String file : new String[]{"/godeep_meshes.bin", "/godeep_item_meshes.bin"}) try (var in = new DataInputStream(new BufferedInputStream(PartModel.class.getResourceAsStream(file), 1 << 16))) {
             for (int n = in.readInt(); n > 0; n--) {
                 byte[] name = new byte[in.readUnsignedShort()];
                 in.readFully(name);

@@ -59,7 +59,7 @@ final class Turner {
         return r;
     }
 
-    private static int[][] cells(BlockState s) {
+    static int[][] cells(BlockState s) {
         if (s.getBlock() instanceof TiltBlock t) return t.cells(s);
         try {
             if (offsets == null) {

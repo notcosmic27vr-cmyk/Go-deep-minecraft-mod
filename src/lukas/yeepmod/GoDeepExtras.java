@@ -52,6 +52,9 @@ public class GoDeepExtras implements ModInitializer {
             throw new java.io.UncheckedIOException(e);
         }
 
+        GoDeepItems.register();
+        Store.register(block("wooden_chest"), block("large_wooden_chest"), block("copper_chest"), block("smart_storage"));
+
         Set<net.minecraft.resources.Identifier> tables = new HashSet<>();
         for (String n : new String[]{"stone_crafting_table", "primitive_crafting_table", "crafting_table_tier2", "crafting_table_tier3", "crafting_table_tier4"})
             tables.add(YeepMod.id(n));
@@ -70,8 +73,16 @@ public class GoDeepExtras implements ModInitializer {
                 if (!level.isClientSide()) openCrafting(player, level, pos, b);
                 return InteractionResult.SUCCESS;
             }
+            if (Crates.handles(b)) {
+                if (level instanceof ServerLevel s) Crates.use(s, pos, level.getBlockState(pos), player, hand);
+                return InteractionResult.SUCCESS;
+            }
+            if (Props.handles(level.getBlockState(pos), player.getItemInHand(hand))) {
+                if (level instanceof ServerLevel s) Props.use(s, pos, level.getBlockState(pos), player, hand);
+                return InteractionResult.SUCCESS;
+            }
             if (b instanceof SizedBlock d && d.isDoor()) {
-                if (!level.isClientSide()) {
+                if (level instanceof ServerLevel s && Props.unlock(s, pos, level.getBlockState(pos), player)) {
                     boolean open = d.toggle(level, pos, level.getBlockState(pos));
                     boolean metal = BuiltInRegistries.BLOCK.getKey(b).getPath().matches(".*(iron|key_?card|grate|barred|portcullis|sliding|space|superhero|prison).*");
                     level.playSound(null, pos, metal ? (open ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE)
@@ -90,6 +101,16 @@ public class GoDeepExtras implements ModInitializer {
             }
             return InteractionResult.PASS;
         });
+    }
+
+    private static Block block(String n) { return BuiltInRegistries.BLOCK.getValue(YeepMod.id(n)); }
+
+    /** Crafting hammers: a crafting table in your hand. */
+    static void openCrafting(Player player, Level level, Item hammer) {
+        player.openMenu(new SimpleMenuProvider((id, inv, p) -> new CraftingMenu(id, inv, ContainerLevelAccess.create(level, player.blockPosition())) {
+            @Override
+            public boolean stillValid(Player who) { return who.isHolding(hammer); }
+        }, Component.translatable(hammer.getDescriptionId())));
     }
 
     private static void openCrafting(Player player, Level level, BlockPos pos, Block table) {
@@ -121,7 +142,7 @@ public class GoDeepExtras implements ModInitializer {
         Block block = switch (k[0]) {
             case "torch", "fire" -> new FlameBlock(p, shape, Double.parseDouble(k[1]), Double.parseDouble(k[2]), Double.parseDouble(k[3]), k[0].equals("fire"));
             case "sized" -> SizedBlock.make(p, shape, kind.contains("door") ? open : null);
-            default -> name.equals("red_pot") ? new BoomPot(p, shape) : parts > 8 ? new BigShapeBlock(p, shape) : new TiltBlock(p, shape);
+            default -> name.equals("red_pot") ? new BoomPot(p, shape) : name.equals("zipline_anchor") ? new Rope(p, shape) : name.startsWith("clay_pot") ? new LootPot(p, shape) : parts > 8 ? new BigShapeBlock(p, shape) : new TiltBlock(p, shape);
         };
         Registry.register(BuiltInRegistries.BLOCK, key, block);
         BLOCKS.put(name, block);

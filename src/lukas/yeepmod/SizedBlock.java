@@ -61,6 +61,15 @@ public class SizedBlock extends TiltBlock {
 
     boolean isDoor() { return openShapes != null; }
 
+    /** Where every piece of this one is. */
+    java.util.List<BlockPos> pieces(BlockPos pos, BlockState s) {
+        int[][] cells = cells(s);
+        BlockPos anchor = shift(pos, cells[s.getValue(part)], s.getValue(FACING), -1);
+        java.util.List<BlockPos> r = new java.util.ArrayList<>();
+        for (int[] c : cells) r.add(shift(anchor, c, s.getValue(FACING), 1).immutable());
+        return r;
+    }
+
     /** Opens or closes every piece at once. Returns whether it is open now. */
     boolean toggle(Level level, BlockPos pos, BlockState s) {
         int[][] cells = cells(s);

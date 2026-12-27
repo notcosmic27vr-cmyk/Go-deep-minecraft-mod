@@ -11,7 +11,7 @@ public final class GoDeepSounds {
     public static final SoundType WOOD = type("wood"), METAL = type("metal"), STONE = type("stone"), GLASS = type("glass"),
             DIRT = type("dirt"), GRASS = type("vegetation"), CROP = GRASS, GRAVEL = DIRT, ROOTED_DIRT = DIRT, COPPER = METAL,
             POT = new SoundType(1f, 1f, event("pot_break"), event("stone_hit"), event("stone_hit"), event("stone_hit"), event("stone_hit"));
-    public static final SoundEvent BOOM = event("boom"), FIRE = event("fire");
+    public static final SoundEvent BOOM = event("boom"), FIRE = event("fire"), CHEST_OPEN = event("chest_open"), CHEST_CLOSE = event("chest_close"), ZIPLINE = event("zipline");
 
     private static SoundType type(String n) {
         SoundEvent hit = event(n + "_hit");

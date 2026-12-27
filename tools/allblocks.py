@@ -264,6 +264,13 @@ def hit(P):
 def swing(o,T,m,deg):
     a=math.radians(deg); R=np.eye(4); R[0,0]=R[2,2]=math.cos(a); R[0,2]=math.sin(a); R[2,0]=-math.sin(a); return T@R
 def door(path,ps,g):
+    if 'Crate' in path and any('/lid' in o['path'] or 'keyLatch' in o['path'] for o in ps):       # loot crates: the lid swings up, the padlock goes
+        L=[o for o in ps if re.search('/lid$',o['path'])]
+        def f(o,T,m):
+            if 'keyLatch' in o['path']: return T@np.diag([0,0,0,1.])
+            if not L or '/lid' not in o['path']: return T
+            p=(np.linalg.inv(ROOT[g](ps))@L[0]['M'])[:3,3]; a=math.radians(105); S=np.eye(4); S[1:3,1:3]=[[math.cos(a),-math.sin(a)],[math.sin(a),math.cos(a)]]; S[:3,3]=p-S[:3,:3]@p; return S@T
+        return f
     leaf=[o for o in ps if re.search(r'_door[LR]?$|[Hh]inge\w*/|Hinge/',o['path'])]
     if not leaf or not re.search('door|wardrobe',path,re.I): return None
     ids={id(o) for o in leaf}
@@ -374,10 +381,15 @@ only=sys.argv[1] if len(sys.argv)>1 else None
 P=G['gd'][0]
 order=['wood','stone','smoothStone','brick','concrete','iron','log','doors','glass','woodDecorations','stoneDecorations','ironDecorations','iron_post','iron_chain','stone_wall']
 gk=sorted(P,key=lambda k:(order.index(k.split('/')[1]) if k.split('/')[1] in order else 50,k))
+for a,z,t in (('supply','supply','Supply'),('tool','tool','Tool'),('weapon','weapon','Weapon')):      # these keep their old names
+    for i,b in enumerate(('','Large ')): add(f"{'large_' if i else ''}{a}_crate",f'{b}{t} Crate',f'/lootCrates/lootCrate_{z}_tier{i}',P[f'Blocks/lootCrates/lootCrate_{z}_tier{i}'],'gd','G','metal',' ')
 for k in gk:
     n=k.split('/')[-1]
     if n in have_gd or re.match(r'wood_(pal|plank)',n) or (only and not re.search(only,k)): continue
     add('gd_'+snake(n),nice(n,'gd'),k.replace('Blocks',''),P[k],'gd','G',sound(k,'gd'))
+for r in rows:                             # an emptied crate leaves nothing behind
+    if r[0] in ('supply_crate','large_supply_crate','tool_crate','large_tool_crate','weapon_crate','large_weapon_crate','gd_loot_crate_locked_bear','gd_new_player_supply_crate'):
+        assert 'door' in r[4],r; r[1]='wood' if 'supply' in r[0] or 'bear' in r[0] else 'metal'; r[8]='/'.join(c_.split(':')[1] for c_ in r[6].split(';')); f_=OUT+f'/data/yeepmod/loot_table/blocks/{r[0]}.json'; j_=json.load(open(f_)); j_['pools'][0]['condition']['state']['open']='false'; json.dump(j_,open(f_,'w'))
 P=G['y'][0]
 yo=['wooden','brick','carpet','checkboardfloor','hardwoodfloor','rivetedmetal','wallpaper0','wallpaper1','wallpaper2','glass','complexglass']
 for k in sorted(P,key=lambda k:(k.split('/')[-1] not in want,yo.index(k.split('/')[2]) if k.split('/')[2] in yo else 50,k)):

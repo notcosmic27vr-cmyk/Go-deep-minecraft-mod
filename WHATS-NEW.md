@@ -2,6 +2,32 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
+## December 26, 2026: Go Deep items, working crates, mod 1.17.0
+
+![The items](go-deep-items.png)
+
+### Items
+- **89 Go Deep items** in their own creative tab, "Go Deep Items", with the game's models, names and durability.
+- Tools, swords, spears, club, bows and armour work like Minecraft's. The gauntlets give armour in your off hand.
+- **Arrows:** stone, iron, bomb (explodes, breaks no blocks) and grappling (pulls you to where it lands).
+- **Guns:** the musket fires musketballs, the assault rifle fires rifle bullets while you hold right click. Right click a magazine for 30 bullets.
+- **Bombs:** right click to throw. Grenades and kegs have a fuse and **break blocks**, boomshroom bombs go off on impact and don't.
+- **Others:** crafting hammers open a crafting table, the heart heals you, the tag flag moves to whoever you hit, and a skewer on a campfire toasts a marshmallow.
+- 40 item recipes from the game, squeezed to fit a 3x3 table where the game's grid is wider. A stonecutter swaps Minecraft materials for Go Deep ones and back.
+- Just for show: merit tokens, grenade pin and radio (it only clicks).
+
+### Crates and storage
+- **Loot crates open and drop loot**, using the game's own loot tables. They open once. In creative, click an empty one to refill it.
+- The bear crate and the supply drop need their keys in survival. The key spawner gives a bear key once a minute.
+- **Chests hold items**, and lids open and close. **Smart Storage** has six pages: the column you click picks the page. Its input stores what you hold and its output opens it, if they touch it.
+- **Clay pots** drop the game's pot loot in survival. Sneak while breaking to keep the pot.
+- Marshmallow and skewer baskets hand out their items. The keycard door needs a Green Keycard, which lasts four doors.
+
+### Ziplines
+- **Zipline anchors are joined by rope.** A new anchor ties itself to the nearest one with a free end, up to 32 blocks away, with two ropes each, like the game. Right click two anchors to tie or untie them. You can't ride them.
+
+Worlds made with the older mod still work.
+
 ## December 26, 2026: simulated Go Deep caves, mod 1.16.4, textures v9
 
 ![The special rooms](go-deep-caves.png)

@@ -1,9 +1,9 @@
 import json,os,shutil,tarfile,glob,re,zipfile
 J='/home/claude/b/jar'; shutil.rmtree(J,ignore_errors=True); shutil.copytree('/home/claude/ym',J); shutil.copytree('res',J,dirs_exist_ok=True); shutil.copytree('res2',J,dirs_exist_ok=True)
-reg3,tag3=json.load(open('reg3.json')); new3={x[0] for x in reg3}
+reg3,tag3=json.load(open('reg3.json')); new3={x[0] for x in reg3}; reg3.append(['gd_zipline_cord','vegetation',.2,0,'sized,plant',1,'0,0,0:0,7,7,16,9,9','N','']); tag3['gd_zipline_cord']=('Zipline Cord','/loose/cord',None); ITEMS=json.load(open('items.json'))
 for f in glob.glob(J+'/assets/yeepmod/models/block/*.json'):          # the old one-mesh props give way to the whole objects
     if re.sub(r'_(\d+|item)\.json$','',os.path.basename(f)) in new3: os.remove(f)
-shutil.copytree('res3',J,dirs_exist_ok=True)
+shutil.copytree('res3',J,dirs_exist_ok=True); shutil.copytree('res4',J,dirs_exist_ok=True)
 for c in glob.glob('cls/lukas/yeepmod/*.class'): shutil.copy(c,J+'/lukas/yeepmod/')
 # older blocks: send their sound lookups to the Go Deep set
 p=J+'/lukas/yeepmod/YeepMod.class'; b=open(p,'rb').read()
@@ -11,6 +11,8 @@ a=b'net/minecraft/world/level/block/SoundType'; o=b'\x01'+len(a).to_bytes(2,'big
 assert b.count(o)==1; open(p,'wb').write(b.replace(o,b'\x01'+len(n).to_bytes(2,'big')+n))
 # all of YeepMod's plain shapes become the easier-to-place kind
 b=open(p,'rb').read(); a=b'lukas/yeepmod/ShapeBlock'; o=b'\x01'+len(a).to_bytes(2,'big')+a; n=b'lukas/yeepmod/TiltBlock'; assert b.count(o)==1; open(p,'wb').write(b.replace(o,b'\x01'+len(n).to_bytes(2,'big')+n))
+for a,n in ((b'lukas/yeepmod/OpenShapeBlock',b'lukas/yeepmod/StoreChest'),(b'lukas/yeepmod/BigShapeBlock',b'lukas/yeepmod/StoreBig')):      # chests and smart storage hold items
+    b=open(p,'rb').read(); o=b'\x01'+len(a).to_bytes(2,'big')+a; assert b.count(o)==1; open(p,'wb').write(b.replace(o,b'\x01'+len(n).to_bytes(2,'big')+n))
 open(J+'/godeep_tilt.txt','w').write(''.join(f'{k}|{v[0]}|{v[1]}\n' for k,v in json.load(open('tilt.json')).items()))
 # the two oldest boards: their four wood swatches in the game's colours
 import cv2,numpy as np
@@ -30,7 +32,7 @@ for l in open('specs.txt'):
             json.dump(o,open(q,'w'),separators=(',',':'))
 open(J+'/godeep_raise.txt','w').write('\n'.join(rz)+'\n'); print('raised',rz[0])
 reg2,titles2,craft2,shapes2=json.load(open('reg2.json')); reg2=[x for x in reg2 if x[0] not in new3]; titles2={k:v for k,v in titles2.items() if k not in new3}
-reg=json.load(open('reg.json')); L=json.load(open(J+'/assets/yeepmod/lang/en_us.json'))
+reg=[x for x in json.load(open('reg.json')) if x[0] not in new3]; L=json.load(open(J+'/assets/yeepmod/lang/en_us.json'))
 plant={'boomshroom','cave_mushroom','round_shroom','pointy_shroom','light_plant','cave_fern','cattail'}
 kind={'torch':'torch,0.5,0.92,0.5','wall_torch':'torch,0.5,1.02,0.26','campfire':'fire,1,0.75,1'}
 with open(J+'/godeep_blocks.txt','w') as f:
@@ -40,11 +42,20 @@ with open(J+'/godeep_blocks.txt','w') as f:
     for r in reg2+reg3: f.write('|'.join(map(str,r))+'\n')
 exec(open('names.py').read().split('d_={}')[0])
 for n,(t,_,_) in tag3.items(): L['block.yeepmod.'+n]=L['item.yeepmod.'+n]=t
-L['itemGroup.yeepmod.godeep']='Go Deep'; L['itemGroup.yeepmod']='Yeeps'; L['itemGroup.yeepmod.wood']='Yeeps Painted Wood'
+KEYS={x['key']:x['id'] for x in ITEMS}; KEYS_B={'wood_1x4':'gd_wood_1x4','torch_1x1':'torch','ziplineAnchor_bronze':'zipline_anchor','warpBeacon_1x1x2':'warp_beacon','crop_wheat_seeds':'wheat_seeds'}
+import pickle
+GD=pickle.load(open('/home/claude/it/gd.pkl','rb')); g_=lambda v:f'{v:.6g}'
+with open(J+'/godeep_items.txt','w') as f: f.writelines(f"{x['id']}|{int(x['stack'])}|{x['dur']}\n" for x in ITEMS)
+for x in ITEMS: L['item.yeepmod.'+x['id']]=x['title']
+with open(J+'/godeep_loot.txt','w') as f:
+    for q in GD['LootPoolManager']['lootPoolDatasRaw']:
+        if re.match('lootCrate_|newPlayer|pot_',q['poolKey']):
+            for i in q['items']: f.write(f"{q['poolKey']}|{g_(i['weight'])}|"+';'.join((KEYS[d['itemKey']] if d['itemKey'] else KEYS_B[d['blockKey']])+' '+','.join(f"{c['count']}@{g_(c['chance'])}" for c in d['countChances']) for d in i['lootDropData']['lootDropItems'])+'\n')
+L['itemGroup.yeepmod.godeep_items']='Go Deep Items'; L['itemGroup.yeepmod.godeep']='Go Deep'; L['itemGroup.yeepmod']='Yeeps'; L['itemGroup.yeepmod.wood']='Yeeps Painted Wood'
 json.dump(L,open(J+'/assets/yeepmod/lang/en_us.json','w'),indent=0)
 S=J+'/assets/yeepmod/sounds/'; os.makedirs(S); tarfile.open('/mnt/user-data/uploads/Go Deep/Minecraft mod/work/sounds.tar').extractall(S,filter='data')
+import subprocess; subprocess.run(['ffmpeg','-v','error','-y','-i','/mnt/user-data/uploads/Go Deep/Minecraft mod/work/zip/int_zipline_pylon.wav','-ac','1','-c:a','libvorbis',S+'zipline1.ogg'],check=True)
 ev={}
-import subprocess
 def vol(p,n):
     o=subprocess.run(['ffmpeg','-hide_banner','-i',p,'-af','volumedetect','-f','null','-'],capture_output=True,text=True).stderr
     m=float(re.search(r'mean_volume: ([-\d.]+)',o)[1]); x=float(re.search(r'max_volume: ([-\d.]+)',o)[1])
@@ -53,7 +64,7 @@ def vol(p,n):
 VOL=[]
 for f in sorted(os.listdir(S)):
     n=re.sub(r'\d+\.ogg$','',f)
-    if n in('ignite','chest_open','chest_close','warp'): os.remove(S+f); continue
+    if n in('ignite','warp'): os.remove(S+f); continue
     ev.setdefault(n,{'sounds':[]})['sounds'].append({'name':'yeepmod:'+f[:-4],'volume':vol(S+f,n)})
 json.dump(ev,open(J+'/assets/yeepmod/sounds.json','w'),indent=1); print('volumes',sorted(VOL)[::6])
 # ---- recipes
@@ -105,6 +116,33 @@ for x in reg3:
         if a in p: b=z
     if re.search('_ore_|[rR]ock',p): b='minecraft:cobblestone'
     cut(n,b)
+# Go Deep's own recipes for its items; the ones wider than a Minecraft table are squeezed together
+def squeeze(R):
+    R=[list(r) for r in R]; T=lambda R:[list(r) for r in zip(*R)]
+    def trim(R): return [r for r in R if any(r)]
+    R=T(trim(T(trim(R))))
+    def one(R):
+        s=[sum(a==b for a,b in zip(x,y))-9*sum(bool(a) and bool(b) and a!=b for a,b in zip(x,y)) for x,y in zip(R,R[1:])]; i=max(range(len(s)),key=lambda k:s[k]); return R[:i]+[[a or b for a,b in zip(R[i],R[i+1])]]+R[i+2:]
+    while len(R)>3: R=one(R)
+    while len(R[0])>3: R=T(one(T(R)))
+    return R
+shapes_={}; n_=0
+for r in GD['CraftingManager']['craftingRecipeDatasRaw']:
+    k=r['result']['key']; R=squeeze([[c['key'] for c in q['items']] for q in r['rows']])
+    if k not in KEYS or any(c and c not in KEYS for q in R for c in q): continue
+    ks=sorted({c for q in R for c in q if c}); ch={c:'ABCDEFGH'[i] for i,c in enumerate(ks)}; pat=[''.join(ch.get(c,' ') for c in q) for q in R]; sig=str([[c for c in q] for q in R]); assert sig not in shapes_,(k,shapes_[sig]); shapes_[sig]=k; n_+=1
+    w(KEYS[k],{'type':'minecraft:crafting_shaped','key':{ch[c]:'yeepmod:'+KEYS[c] for c in ks},'pattern':pat,'result':{'count':1+r['resultBonusItemCount'],'id':'yeepmod:'+KEYS[k]}})
+i_=lambda n:'yeepmod:gd_item_resource_'+n
+for a,b in (('ore_copper','ingot_bronze'),('ore_iron','ingot_iron'),('ore_lead','ingot_lead'),('ore_steel','ingot_steel'),('ore_sulfur','smelted_sulfur'),('sand','glass'),('clay','brick'),('wood','charcoal'),('stone','smooth_stone')):
+    w(f'gd_item_{b}_smelting',{'type':'minecraft:smelting','ingredient':i_(a),'result':{'id':i_(b)},'experience':.2,'cookingtime':200})
+# swap ordinary materials for Go Deep's and back in the stonecutter
+for a,b in (('ingot_bronze','copper_ingot'),('ingot_iron','iron_ingot'),('nugget_iron','iron_nugget'),('nugget_bronze','copper_nugget'),('coal','coal'),('charcoal','charcoal'),('stick','stick'),('string','string'),('wheat','wheat'),('brick','brick'),('clay','clay_ball'),('sand','sand'),('stone','cobblestone'),('gunpowder','gunpowder'),('soil','dirt'),('quartz','quartz'),('cloth','white_wool'),('wood','oak_log')):
+    for s,z,q in ((i_(a),'minecraft:'+b,'to'),('minecraft:'+b,i_(a),'from')): json.dump({'type':'minecraft:stonecutting','ingredient':s,'result':{'count':1,'id':z}},open(D+f'gd_item_{a}_{q}_minecraft.json','w')); cnt+=1
+for a,b in (('lead_chunk','ore_lead'),('sulfur_chunk','ore_sulfur'),('copper_chunk','ore_copper'),('iron_chunk','ore_iron')): json.dump({'type':'minecraft:stonecutting','ingredient':'yeepmod:'+a,'result':{'count':{'le':4,'ir':4,'su':2,'co':1}[a[:2]],'id':i_(b)}},open(D+f'gd_item_{b}_from_chunk.json','w')); cnt+=1
+sl('gd_item_resource_black_powder',[i_('charcoal'),i_('smelted_sulfur')],2); sl('gd_item_boomshroom_bomb',['yeepmod:boomshroom',i_('string')]); print('Go Deep item recipes',n_)
+for t_,k_ in (('pickaxes','pickaxe'),('axes','axe'),('swords','sword|club'),('hoes','hoe'),('spears','spear'),('arrows','arrow'),('chest_armor','armor_bronze_chest'),('head_armor','armor_bronze_head')):
+    d_=J+'/data/minecraft/tags/item/'; os.makedirs(d_,exist_ok=True); f_=d_+t_+'.json'; o_=json.load(open(f_)) if os.path.exists(f_) else {'values':[]}
+    o_['values']+=['yeepmod:'+x['id'] for x in ITEMS if re.match(f"gd_item_({k_})(_|$)",x['id'])]; json.dump(o_,open(f_,'w'))
 have={json.load(open(D+f))['result']['id'][8:] for f in os.listdir(D)}; print('recipes',cnt,'no recipe:',sorted(ids-have))
 # tools
 T=J+'/data/minecraft/tags/block/mineable/'; ax=json.load(open(T+'axe.json')); sd={**{r[0]:r[2] for r in reg},**{r[0]:r[1] for r in reg2+reg3}}
@@ -112,8 +150,8 @@ ax['values']+=['yeepmod:'+n for n,s in sd.items() if s in('wood','pot')]; json.d
 old=['dark_furnace','sandstone_furnace','smart_storage','smart_storage_input','smart_storage_output','copper_chest','warp_beacon']
 json.dump({'values':['yeepmod:'+n for n,s in sd.items() if s in('metal','stone')]+['yeepmod:'+n for n in old if 'yeepmod:'+n not in ax['values']]},open(T+'pickaxe.json','w'))
 sv=json.load(open(T+'shovel.json')); sv['values']+=['yeepmod:'+n for n,s in sd.items() if s=='dirt']; json.dump(sv,open(T+'shovel.json','w'))
-m=json.load(open(J+'/fabric.mod.json')); m['version']='1.16.4'; m['entrypoints']['main'].append('lukas.yeepmod.GoDeepExtras'); m['entrypoints']['client'].append('lukas.yeepmod.GoDeepClient'); json.dump(m,open(J+'/fabric.mod.json','w'))
-os.makedirs('/mnt/user-data/outputs',exist_ok=True); out='/mnt/user-data/outputs/yeepmod-1.16.4.jar'
+m=json.load(open(J+'/fabric.mod.json')); m['version']='1.17.0'; m['entrypoints']['main'].append('lukas.yeepmod.GoDeepExtras'); m['entrypoints']['client'].append('lukas.yeepmod.GoDeepClient'); json.dump(m,open(J+'/fabric.mod.json','w'))
+os.makedirs('/mnt/user-data/outputs',exist_ok=True); out='/mnt/user-data/outputs/yeepmod-1.17.0.jar'
 z=zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9)
 z.write(J+'/META-INF/MANIFEST.MF','META-INF/MANIFEST.MF')
 for r,_,fs in os.walk(J):
