@@ -213,6 +213,7 @@ def store(name,lists,parts):
     INDEX.append((name,parts,[len(l) for l in lists])); BIN.append(b''.join(np.concatenate([l[...,:3].astype('>i2').astype('>u2'),l[...,3:].astype('>u2')],2).astype('>u2').tobytes() for l in lists))
 rnd=lambda a:[round(float(z),4) for z in a]
 FY=[('south',0),('west',90),('north',180),('east',270)]
+JOIN=[]
 def tidy(raw,n,lo,c):
     out=[]
     for k,p,u in raw:
@@ -297,6 +298,7 @@ def add(name,title,path,ps,g,tab,snd,craft=None):
     if tree or re.search(r'/post|_post_|chain|lattice|flower|foliage|sprig',path) and max(n[0],n[2])<=2 and 'iron_post' not in path: n[0]=n[2]=1
     c=(lo+hi)/2
     if tree: c=np.array([0,c[1],0])
+    if g=='gd' and re.search(r'iron_post_(corner|end|nib)|stone_wall_(corner|end)|_0_5x1x0_5$|corner_joint',name) and (lo[[0,2]]>=-np.array(n)[[0,2]]/2-.03).all() and (hi[[0,2]]<=np.array(n)[[0,2]]/2+.03).all(): c=np.array([0,c[1],0]); JOIN.append(name)      # pieces the game keeps off-centre so they meet their neighbours
     huge=re.search('colony_drill|colony_radioTower|mushroom_10x10',path) is not None
     if max(n)>16 and not huge: big.append(name); return
     plant=re.search(PLANT,path) is not None and not re.search(r'wired|wirePile|wireSpool|mushflat|Antenn',path)

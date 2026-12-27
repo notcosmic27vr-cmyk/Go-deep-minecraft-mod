@@ -2,6 +2,11 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
+## December 27, 2026: railings join up, mod 1.19.2
+
+- **Iron post corners and ends now connect to the posts beside them.** They sat 0.16 of a block off, which left gaps.
+- The same fix for iron post nibs, iron corner joints, stone wall corners and ends, and the half-width beams (0.5x1x0.5), which move up to 0.44 of a block to where Go Deep has them. Ones already placed move too.
+
 ## December 26, 2026: wheat, plot signs and item icons, mod 1.19.1
 
 - **Wheat looks like wheat.** It uses the game's own stalk pictures instead of solid yellow sheets, and shows from every side.
