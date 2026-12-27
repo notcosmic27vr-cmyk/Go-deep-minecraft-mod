@@ -1,6 +1,6 @@
 
 import pickle,struct,zlib,gzip,os,re,math,time,shutil,numpy as np
-W,pal=pickle.load(open('w.pkl','rb')); O='Go Deep Map'; shutil.rmtree(O,ignore_errors=True); RD=O+'/dimensions/minecraft/overworld/region'; os.makedirs(RD); os.makedirs(O+'/data/minecraft'); DV=4903
+W,pal=pickle.load(open('w.pkl','rb')); VER='v6'; O=f'Go Deep Map {VER}'      # raise VER for every new map; shutil.rmtree(O,ignore_errors=True); RD=O+'/dimensions/minecraft/overworld/region'; os.makedirs(RD); os.makedirs(O+'/data/minecraft'); DV=4903
 class L(list):
     def __init__(s,t,v): list.__init__(s,v); s.t=t
 class Long(int): pass
@@ -58,7 +58,7 @@ for (cx,cz),l in ents.items(): er.setdefault((cx>>5,cz>>5),{})[(cx&31)+(cz&31)*3
 write(O+'/dimensions/minecraft/overworld/entities',er); print('entities',sum(map(len,ents.values())))
 sx,sz=0,24; col=V[:,sz+128,sx+128]; sy=int(np.where(col[:230]>0)[0][-1])-63
 ver={'Id':DV,'Name':'26.2','Series':'main','Snapshot':Byte(0)}
-lev={'Data':{'DataVersion':DV,'version':19133,'Version':ver,'LevelName':'Go Deep Map','GameType':1,'allowCommands':Byte(1),'initialized':Byte(1),'Time':Long(6000),'LastPlayed':Long(int(time.time()*1000)),'WasModded':Byte(1),'ServerBrands':['fabric'],
+lev={'Data':{'DataVersion':DV,'version':19133,'Version':ver,'LevelName':O,'GameType':1,'allowCommands':Byte(1),'initialized':Byte(1),'Time':Long(6000),'LastPlayed':Long(int(time.time()*1000)),'WasModded':Byte(1),'ServerBrands':['fabric'],
  'difficulty_settings':{'difficulty':'peaceful','hardcore':Byte(0),'locked':Byte(0)},'spawn':{'dimension':'minecraft:overworld','pos':np.array([sx,sy,sz],'>i4'),'yaw':180.0,'pitch':0.0},'DataPacks':{'Enabled':['vanilla','fabric'],'Disabled':[]}}}
 gzip.open(O+'/level.dat','wb').write(root(lev))
 gen={'seed':Long(2026),'generate_structures':Byte(0),'bonus_chest':Byte(0),'dimensions':{

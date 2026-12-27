@@ -2,6 +2,17 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
+## December 27, 2026: less repeating, textures v11, map v6
+
+### Textures v11
+- **Grass, coarse dirt, moss, tuff and mossy cobblestone** now repeat every 24 blocks instead of 12, with no spots that stand out.
+- **Planks and bricks** repeat every 12 blocks instead of 4. They are the game's own planks and bricks in a new order.
+- **Stone, deepslate, cobblestone, smooth stone, dirt, clay, sandstone and mycelium** lost the light and dark patches that lined up.
+- The file name changed, so turn v11 on under Resource Packs and turn the old one off.
+
+### Go Deep Map v6
+- **The map's name now has a version number**, in the file, the folder and the world list. It counts the six maps released so far. The world itself is unchanged, so you don't need to download it again.
+
 ## December 27, 2026: road and roof shadows, mod 1.21.1
 
 - **The dark triangles on wooden roads, roofs and walls are gone.** 1.21.0 fixed the newer blocks but missed the older wooden shapes: one block drew a triangle for the whole piece, so its shadows came from the wrong place. Now each block draws its own part.
