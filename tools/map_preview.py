@@ -11,6 +11,7 @@ def tex(t):
     return IM[t]
 BS={}; MD={}
 def model(s):
+    if not s.startswith('yeepmod:'): return None
     n,_,pr=s[8:].partition('['); 
     if n not in BS: BS[n]=json.load(open(A+f'blockstates/{n}.json')).get('variants',{})
     want=set(pr[:-1].split(',')); v=next((v for k,v in BS[n].items() if set(k.split(','))<=want),None)
@@ -29,8 +30,8 @@ def model(s):
         else: c=np.zeros((0,3),'f4')
         MD[m]=(P,c)
     P,c=MD[m]; y=v.get('y',0); x,z=P[...,0]-.5,P[...,2]-.5; x,z={0:(x,z),90:(-z,x),180:(-x,-z),270:(z,-x)}[y]; return np.stack([x+.5,P[...,1],z+.5],-1),c
-CUB={'grass_block':(54,86,64),'dirt':(88,70,55),'coarse_dirt':(78,58,34),'stone':(92,92,98),'moss_block':(68,100,60),'bedrock':(40,40,40),'coal_ore':(60,60,65),'iron_ore':(150,120,100),'copper_ore':(170,110,80),'clay':(150,140,140),'mossy_cobblestone':(62,82,66),'deepslate':(66,54,92),'tuff':(98,82,118),'mycelium':(124,86,134),'deepslate_coal_ore':(50,45,65),'deepslate_iron_ore':(150,120,110),'deepslate_copper_ore':(170,110,90),'dirt_path':(150,120,75),'oak_sign':(160,130,80)}
-isc=np.array([p.startswith('minecraft:') and p!='minecraft:air' for p in pal]); full=isc[W]; Q=[];C=[]
+CUB={'grass_block':(54,86,64),'dirt':(88,70,55),'coarse_dirt':(78,58,34),'stone':(92,92,98),'moss_block':(68,100,60),'bedrock':(40,40,40),'coal_ore':(60,60,65),'iron_ore':(150,120,100),'copper_ore':(170,110,80),'clay':(150,140,140),'mossy_cobblestone':(62,82,66),'deepslate':(66,54,92),'tuff':(98,82,118),'mycelium':(124,86,134),'deepslate_coal_ore':(50,45,65),'deepslate_iron_ore':(150,120,110),'deepslate_copper_ore':(170,110,90),'sandstone':(150,126,82),'clay':(154,134,108),'dirt_path':(150,120,75),'oak_sign':(160,130,80)}
+isc=np.array([p.startswith('minecraft:') and p!='minecraft:air' and ':light' not in p for p in pal]); full=isc[W]; Q=[];C=[]
 F=[((0,1,0),[(0,1,0),(0,1,1),(1,1,1),(1,1,0)],1.),((0,-1,0),[(0,0,0),(1,0,0),(1,0,1),(0,0,1)],.5),((1,0,0),[(1,0,0),(1,1,0),(1,1,1),(1,0,1)],1),((-1,0,0),[(0,0,0),(0,0,1),(0,1,1),(0,1,0)],1),((0,0,1),[(0,0,1),(1,0,1),(1,1,1),(0,1,1)],1),((0,0,-1),[(0,0,0),(0,1,0),(1,1,0),(1,0,0)],1)]
 pc=np.array([[z/255 for z in CUB.get(re.sub(r'\[.*','',p)[10:],(200,0,200))] for p in pal],'f4'); pad=np.pad(full,1)
 for (dx,dy,dz),v,_ in F:
@@ -54,6 +55,17 @@ def shot(eye,at,out,fov=60,fog=.0012,S=(1200,675)):
 shot((330,330,560),(-60,70,-120),'v1.png',62,.0008); shot((34,122,42),(-2,100,-2),'v2.png',62,.0022); shot((0,102.6,25),(0,101,-6),'v3.png',75,.006); shot((6,102.4,24),(-14,99.4,46),'v4.png',70,.0028)
 g=[cv2.imread(f'v{i}.png') for i in (1,2,3,4)]; cv2.imwrite('map.png',np.vstack([np.hstack(g[:2]),np.hstack(g[2:])]))
 
-K=np.load('core1.npy'); k=0
-for i,(a,b) in enumerate(((0,1),(3,0),(1,0),(9,8))): shot(K[a]+[0,2,0],K[b],f'c{i}.png',85,.006)
-g=[cv2.imread(f'c{i}.png') for i in range(4)]; cv2.imwrite('caves.png',np.vstack([np.hstack(g[:2]),np.hstack(g[2:])]))
+RM=json.load(open('rooms.json')); rv=np.random.default_rng(1); solid=isc[W]|(W>0)
+sel=['BearArena2','cavern_b0_treasure_frogSwamp','cavern_b0_treasure_parkour','cavern_b0_treasure_keyPuzzle','cavern_b1_treasure_sharkArena','cavern_b1_treasure_keycard','cavern_b1_treasure_squid','cavern_b1_entrance']; g=[]
+for n in sel:
+    c=np.array(RM[n]); best=None; at=lambda q:solid[int(np.clip(q[1]+64,0,383)),int(np.clip(q[2]+R,0,2*R-1)),int(np.clip(q[0]+R,0,2*R-1))]; ce=[c[0],c[1]+2.5,c[2]]
+    for _ in range(9000):
+        q=np.array(ce)+rv.normal(size=3)*[17,3.5,17]+[0,4,0]
+        if at(q) or at(q+[1,0,0]) or at(q-[1,0,0]) or at(q+[0,0,1]) or at(q-[0,0,1]): continue
+        d=np.linalg.norm(q-ce); free=0
+        for s in np.linspace(0,1,int(d*2)+2)[1:]:
+            if at(q+(np.array(ce)-q)*s): break
+            free=s*d
+        if best is None or free>best[0]: best=(free,q)
+    shot(best[1],ce,'c.png',88,.004,(1000,562)); im=cv2.imread('c.png'); cv2.putText(im,{'BearArena2':'Bear fight room','cavern_b0_treasure_frogSwamp':'Frog swamp','cavern_b0_treasure_parkour':'Parkour treasure','cavern_b0_treasure_keyPuzzle':'Key puzzle','cavern_b1_treasure_sharkArena':'Shark arena','cavern_b1_treasure_keycard':'Keycard room','cavern_b1_treasure_squid':'Squid treasure','cavern_b1_entrance':'Mushroom caves entrance'}[n],(14,36),0,1,(255,255,255),2,cv2.LINE_AA); g.append(im)
+cv2.imwrite('caves.png',np.vstack([np.hstack(g[k:k+2]) for k in range(0,8,2)]))

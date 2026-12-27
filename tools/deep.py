@@ -22,6 +22,8 @@ while x<S: w=int(rng.integers(5,15)); drop[x:x+w]=rng.integers(9,24); x+=w
 yy=np.arange(N)[:,None]; sd=tf.copy()
 for r in range(K): p=slice(r*N,r*N+N); sd[p]=np.where((yy<drop[None])[...,None],myc[p],tf[p])
 put('mycelium_side',cut_(sd),K,'mycelium_side')
+put('sandstone',cut_(paint(24,np.array([82,126,150],'f4'),[(160,190,90,(3.,3.2,3.4)),(260,60,16,(4.,4.2,4.4))])),K,'sandstone sandstone_top sandstone_bottom')      # sand and clay deposits
+put('clay',cut_(paint(25,np.array([108,134,154],'f4'),[(160,190,90,(3.,3.,3.2)),(200,70,20,(4.,4.,4.))])),K,'clay')
 z=zipfile.ZipFile('/home/claude/mc262.jar'); rd=lambda n:cv2.imdecode(np.frombuffer(z.read(f'assets/minecraft/textures/block/{n}.png'),'u1'),cv2.IMREAD_COLOR); k=0
 for f in z.namelist():
     q=re.fullmatch(r'assets/minecraft/textures/block/((deepslate_)?(coal|iron|copper|gold|redstone|emerald|lapis|diamond)_ore)\.png',f)

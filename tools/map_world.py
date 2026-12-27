@@ -62,6 +62,7 @@ def surf(m): return B(MAT[m]) if m in MAT else None
 def prims(L,mat,pre=''):
     for p,M,a,c in L:
         if not a or not p.startswith(pre) or re.search('/BlockySkyIsland_[23]',p): continue
+        if CAVE and 'deposit' in p: continue
         for t,s in c.items():
             if t.startswith('TerrainPrimitive_') and 'Empty' not in t and 'Spectrum' not in t: 
                 if not CAVE and num(s,'Mode')==2 and int(num(s,'PrimaryMaterial'))==0: continue
@@ -74,11 +75,8 @@ P=np.stack(np.broadcast_arrays(xs[None,None],((np.arange(384)-64-Y0+.5)/2)[:,Non
 low=slice(iy(-HB/2),iy(0)); n1=noise(P[low]*.09,1)*2.2; d=-(P[low][...,1]); n2=noise(P[low]*.12,4)
 W[low]=np.where(d<4+n1,B('minecraft:dirt'),np.where(d<11+n1*1.6,B('minecraft:coarse_dirt'),B('minecraft:stone')))
 W[low]=np.where((d>9)&(n2>.42),B('minecraft:coarse_dirt'),W[low]); W[iy(0)-1]=B(MAT[1])
-for o,f,t,dm in (('coal_ore',.33,.56,5),('iron_ore',.35,.6,9),('copper_ore',.31,.6,7),('clay',.2,.62,3)):       # Go Deep's own ores, in small clumps
-    q=noise(P[low]*f*1.7,{'coal_ore':11,'iron_ore':23,'copper_ore':31,'clay':43}[o]); W[low]=np.where((q>t)&(d>dm),B('minecraft:'+o),W[low])
 # below about 70 blocks: the mushroom caves' hard rock with seams of the weaker one
-deepz=d>36+n1*1.5; n3=noise(P[low]*.09,6); W[low]=np.where(deepz,np.where(n3>.3,B('minecraft:tuff'),np.where(np.isin(W[low],[B('minecraft:'+o) for o in ('coal_ore','iron_ore','copper_ore')]),W[low],B('minecraft:deepslate[axis=y]'))),W[low])
-for o in ('coal_ore','iron_ore','copper_ore'): W[low]=np.where(deepz&(W[low]==B('minecraft:'+o)),B('minecraft:deepslate_'+o),W[low])
+deepz=d>38.6+n1*.25; n3=noise(P[low]*.09,6); W[low]=np.where(deepz,np.where(n3>.3,B('minecraft:tuff'),B('minecraft:deepslate[axis=y]')),W[low])
 prims(G,surf,'/BiomeManager/Surface')
 # grass on top wherever the slope allows it
 for sl,ins,m,ang in TOP:
@@ -88,44 +86,8 @@ cave=lambda m:{4:0,5:B('minecraft:coarse_dirt'),17:B('minecraft:mossy_cobbleston
 mush=lambda m:{4:0,2:0,8:B('minecraft:deepslate[axis=y]'),18:B('minecraft:mycelium[snowy=false]'),19:B('minecraft:tuff')}.get(m,B('minecraft:deepslate[axis=y]'))
 CAVE=True
 prims(G,cave,'/BiomeManager/Biome_0')
-def bounds(L):
-    lo,hi=np.full(3,1e9),np.full(3,-1e9)
-    for p,M,a,c in L:
-        for t,s in c.items():
-            if t.startswith('TerrainPrimitive_') and 'Empty' not in t and num(s,'Mode')==0:
-                r=max(num(s,'Radius'),num(s,'BottomRadius'),num(s,'TopRadius'),num(s,'Height')/2,(v3(s,'  Size',(0,0,0))/2).max())*np.linalg.norm(M[:3,:3],axis=0).max(); lo=np.minimum(lo,M[:3,3]-r); hi=np.maximum(hi,M[:3,3]+r)
-    return lo,hi
-ROOMS=[]; spots=[('cavern_b0_lg_complex_0',-34,-17,-30),('cavern_b0_lg_centerPOI_1',36,-19,-28),('cavern_b0_lg_simple_0',38,-17,32),('cavern_b0_lg_complex_4',-36,-20,32),('cavern_b0_md_simple_1',0,-14,34),('cavern_b0_md_simple_0',-2,-15,-36),('cavern_b0_treasure_frogSwamp',-42,-24,0),('cavern_b0_lg_traverse_0',34,-24,2),('cavern_b0_sm_complex_1',14,-20,-14),('cavern_b0_sm_simple_0',-16,-19,14)]
-placed=[]
-for n,x,y,z in spots:
-    L=S[n]; r0=L[0][1]; lo,hi=bounds(L); c=(lo+hi)/2; T=np.eye(4); tgt=np.array([x,y,z],float); half=(hi-lo)/2; tgt[1]=np.clip(tgt[1],-H0/2+2.5+min(half[1],14),-4.5-min(half[1],12)); tgt[[0,2]]=np.clip(tgt[[0,2]],-61+half[[0,2]].clip(0,40),61-half[[0,2]].clip(0,40)); T[:3,3]=tgt-c
-    L2=[(p,T@M,a,c_) for p,M,a,c_ in L]; before=W.copy(); prims(L2,cave); ROOMS.append((n,tgt,L2)); changed=(before>0)&(W==0); print(n,tgt.round(1),half.round(1),'dug',int(changed.sum()))
-SP1=[('cavern_b1_entrance',0,-50,4),('cavern_b1_lg_trench_0',30,-60,-30),('cavern_b1_md_simple_0',-36,-55,-32),('cavern_b1_md_simple_1',-36,-60,32),('cavern_b1_md_simple_2',36,-54,34),('cavern_b1_sm_simple_0',-2,-64,-38),('cavern_b1_sm_simple_2',0,-62,40),('cavern_b1_sm_simple_1',42,-64,4)]; n0=len(ROOMS)
-for n,x,y,z in SP1:
-    L=S[n]; lo,hi=bounds(L); c=(lo+hi)/2; T=np.eye(4); tgt=np.array([x,y,z],float); half=(hi-lo)/2; tgt[1]=np.clip(tgt[1],-HB/2+2.5+min(half[1],15),-39-min(half[1],10)); tgt[[0,2]]=np.clip(tgt[[0,2]],-61+half[[0,2]].clip(0,40),61-half[[0,2]].clip(0,40)); T[:3,3]=tgt-c
-    L2=[(p,T@M,a,c_) for p,M,a,c_ in L]; before=W.copy(); prims(L2,mush); ROOMS.append((n,tgt,L2)); print(n,tgt.round(1),half.round(1),'dug',int(((before>0)&(W==0)).sum()))
-def tunnel(a,b,r=1.9):
-    a,b=np.array(a,float),np.array(b,float); n=int(np.linalg.norm(b-a)*2)+2; side=np.cross(b-a,[0,1,0]); side/=max(1e-6,np.linalg.norm(side)); 
-    for i in range(n+1):
-        t=i/n; p=a+(b-a)*t+side*math.sin(t*math.pi*2)*3.2+np.array([0,math.sin(t*math.pi*3)*.7,0]); q=r*(1+.18*math.sin(i*.9))
-        ix=np.where(np.abs(xs-p[0])<q+.5)[0]; iz=np.where(np.abs(-xs-p[2])<q+.5)[0]; iy_=np.where(np.abs(ys-p[1])<q+.5)[0]
-        if len(ix) and len(iz) and len(iy_): s=np.ix_(iy_,iz,ix); dd=np.sqrt((xs[ix][None,None]-p[0])**2+((-xs[iz])[None,:,None]-p[2])**2+((ys[iy_][:,None,None]-p[1])*1.1)**2); W[s]=np.where(dd<q,0,W[s])
-def core(L2):                                  # a point really inside the room: the biggest carved shape
-    best=max(((np.linalg.norm(M[:3,:3],axis=0).prod()*max(num(s,'Radius')**3*4,v3(s,'  Size',(0,0,0)).prod(),num(s,'Height')*num(s,'BottomRadius')**2*3),M[:3,3]+[0,max(1.6,0),0]) for p,M,a,c in L2 for t,s in c.items() if t.startswith('TerrainPrimitive_') and num(s,'Mode')==0 and 'Empty' not in t),key=lambda q:q[0]); return best[1]
-K={n:core(L2) for n,_,L2 in ROOMS}; nm=[n for n,*_ in spots]; e=np.array([0,-5.2,0])
-near=[(e+[-4,0,-1],nm[9]),(e+[2,0,-4.6],nm[8]),(e+[0,0,5.2],nm[4]),(e+[5,0,1],nm[7])]
-for a,b in near: tunnel(a,K[b])
-for a,b in ((8,1),(8,5),(5,0),(0,6),(9,6),(9,3),(3,4),(4,2),(2,7),(7,1)): tunnel(K[nm[a]],K[nm[b]])
-M1=[n for n,*_ in SP1]
-tunnel(K[nm[6]],K[M1[0]],2.3); tunnel(K[nm[7]],K[M1[0]],2.3)          # two ways down into the mushroom caves
-for a,b in ((0,1),(0,2),(0,3),(0,4),(1,5),(2,5),(3,6),(4,6),(1,7),(4,7)): tunnel(K[M1[a]],K[M1[b]],2.2)
-# floors get the material the game puts on top
-air1=np.concatenate([W[1:]==0,np.ones_like(W[:1],bool)])
-for sl,ins,m in TOPS: cur=W[sl]; W[sl]=np.where(ins&(cur>0)&air1[sl],m,cur)
-CAVE=False
+exec(open('cavegen.py').read())
 W[iy(-HB/2)]=B('minecraft:bedrock[]'.replace('[]',''))
-# moss on some cave floors
-f=(W[1:-1]>0)&(W[2:]==0); zone=np.zeros_like(f); zone[iy(-34):iy(-4)]=True; mm=noise(P[1:-1]*.13,8)>.3; W[1:-1]=np.where(f&zone&mm&(W[1:-1]!=B('minecraft:bedrock')),B('minecraft:moss_block'),W[1:-1])
 ms=W==B('minecraft:moss_block'); air=np.pad(W==0,1); seen=np.zeros_like(ms)
 for ax in range(3):
     for d_ in(0,2):
@@ -277,20 +239,9 @@ for _ in range(3600):
     n=deco[rg.choice(len(deco),p=wt/wt.sum())][0]
     if (plot or hub) : continue
     if can(n,x,top-63,z): drop(n,x,top-63,z); cnt+=1
-f=(W[:-1]>0)&(W[1:]==0); f[:iy(-35)]=False; f[iy(-4):]=False; cy,cz,cx=np.where(f); cdeco=[('gd_natural_lush_cave_fern_1x1_1',5),('gd_natural_lush_cave_fern_1x1_2',5),('cave_fern',5),('gd_natural_lush_cave_rock_1x1_0',2),('gd_natural_lush_cave_rock_1x1_2',2),('cattail',2),('gd_natural_lush_cave_light_plant_1x1_1',2)]; cdeco=[c for c in cdeco if c[0] in spec]; cw=np.array([w for _,w in cdeco],float); cc=0
-for i in rg.choice(len(cy),min(len(cy),1800),replace=False):
-    n=cdeco[rg.choice(len(cdeco),p=cw/cw.sum())][0]; x,y,z=cx[i]-R,cy[i]-63,cz[i]-R
-    if W[cy[i],cz[i],cx[i]]==B('minecraft:moss_block') or rg.random()<.25:
-        if can(n,x,y,z): drop(n,x,y,z); cc+=1
-f=(W[:-1]>0)&(W[1:]==0); f[:iy(-HB/2)+1]=False; f[iy(-37):]=False; cy,cz,cx=np.where(f); mc=0
-md=[(n,w) for n,w in [('gd_natural_tree_mushroom_3x3x10_0',1),('gd_natural_tree_mushroom_1x1x8_0',3),('gd_natural_mush_cave_mushflat_4x8x4',1),('gd_natural_mush_cave_mushflat_4x4x2',3),('gd_natural_mush_cave_mushflat_3x3x2',5),('gd_natural_mush_cave_round_shroom_1x1_1',10),('gd_natural_mush_cave_round_shroom_1x1_2',7),('gd_natural_mush_cave_pointy_shroom_1x1_1',10),('gd_natural_mush_cave_pointy_shroom_1x1_2',7),('round_shroom',8),('pointy_shroom',8),('gd_natural_sprig_mushroom_1x1x4_0',6),('gd_natural_surface_mushroom_medium_1x1_0',8),('gd_natural_surface_mushroom_small_1x1_0',8),('gd_natural_mushroom_1x1_1',5),('boomshroom',2)] if n in spec]; mw=np.array([w for _,w in md],float)
-for i in rg.choice(len(cy),min(len(cy),1500),replace=False):
-    if W[cy[i],cz[i],cx[i]]!=B('minecraft:mycelium[snowy=false]') and rg.random()>.3: continue
-    n=md[rg.choice(len(md),p=mw/mw.sum())][0]; x,y,z=cx[i]-R,cy[i]-63,cz[i]-R; k=len(spec[n].split(';'))
-    if k>30 and (W[cy[i]+1:cy[i]+14,cz[i],cx[i]]>0).any(): continue            # big ones need headroom
-    if can(n,x,y,z): drop(n,x,y,z); mc+=1
+grow(); cc=mc=0
 print('plants',cnt,'in caves',cc,'mushrooms',mc,{pal[k]:int(v) for k,v in zip(*np.unique(W,return_counts=True)) if pal[k].startswith('minecraft')})
-np.save('core1.npy',np.array([[k[0]*2,k[1]*2+Y0,-k[2]*2] for k in [K[n] for n in M1+[nm[0],nm[6]]]]))
+json.dump({n:[c[0]*2,(L[0][1][1,3])*2+Y0,-c[2]*2] for n,c,L in ROOMS},open('rooms.json','w'))
 # ---- plots and islands: display objects using the game's own models, at their exact places (even between blocks) and any size
 PLACE=pickle.load(open('/home/claude/b/place.pkl','rb')); F3=np.diag([1.,1.,-1.]); DISP=[]; TEXT=[]; ISLE=['e0269e3811b1cf64da2979c2547e8da0','440717f9bcd2b3b4f9be07c7f91f1d87','f382994d10b2b464dbf698a3ded39df2']
 def show(key,name,M,at,far=False):
@@ -308,7 +259,7 @@ for p,M,a,c in G:
 for l in open('/home/claude/w3/ropes.txt'):
     a,b=np.array(eval(l)); d=b-a; n=np.linalg.norm(d); d/=n; M=np.eye(4); M[:3,0]=d*n/.5; M[:3,2]=np.cross(d,[0,1,0]); m_=(a+b)/2; M[:3,3]=[m_[0],0,m_[2]]; show('plotMarker_rope','gd_plot_marker_rope',M,2*F3@m_+[0,Y0,0])
 OB,BM=pickle.load(open('/mnt/user-data/uploads/Go Deep/Minecraft mod/work/bg.pkl','rb'))
-for n,(o,sz) in pickle.load(open('/home/claude/b/iso.pkl','rb')).items(): at=np.array([.5,330.,.5]); DISP.append((n,np.c_[np.eye(3)*sz,o-at],at,True))
+for p,M,q in OB: i_=ISLE.index(q); show(f'floatingIsland_rock_{i_}',f'gd_floating_island_rock_{i_}',M,[.5,330.,.5],True)
 BP=[(int(re.search(r'_(\d+)$',p)[1]),2*F3@M[:3,3]) for p,M,a,c in G if 'BasePlot' in c]; o1=1-min(n for n,_ in BP)
 TEXT=sorted({(*t.round(3).tolist(),y,min(BP,key=lambda b:np.hypot(*(b[1]-t)[[0,2]]))[0]+o1) for t,y in TEXT},key=lambda t:t[4])
 print('displays',len(DISP),collections.Counter(d[0] for d in DISP),'signs',TEXT)

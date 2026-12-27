@@ -97,7 +97,7 @@ for k in list(P):
     if (n,1) in LP and tris(P[k],M)>500:
         L=2 if re.search('_tree_(oak|pine)|_sprig_oak',n) else 1
         if not 0<tris(LP[n,L],LM)<.8*tris(P[k],M): continue
-        P[k]=LP[n,L]; M.update({o['mesh']:LM[o['mesh']] for o in LP[n,L]}); lite+=1
+        P[k]=LP[n,L]+([o for o in P[k] if L==2 and o['on'] and o['path'].split('/')[-1]=='stump' and not any(z['path']==o['path'] and z['on'] for z in LP[n,L])]); M.update({o['mesh']:LM[o['mesh']] for o in LP[n,L]}); lite+=1
 print('lighter plants',lite)
 for P,_,_ in G.values():
     for ps in P.values():           # the prefab's own root position doesn't matter; its turn might
@@ -200,7 +200,7 @@ for k,(t,m,sc) in LOOSE.items():
     lo_,hi_=m['v'].min(0)*sc*2,m['v'].max(0)*sc*2; PLACE[k]=(sc,[.5-(lo_[0]+hi_[0])/2,-lo_[1],.5+(lo_[2]+hi_[2])/2])
 _p.dump(PLACE,open('place.pkl','wb'))
 SKIP=r'generatedmapobjectprefabs|ingredientspawners|barrier/|emptyvoid|legacy/|npcSpawner|mobSpawner|Spawner_|_powered$|_staff$|_vip$|teamOnly|forbidden_text|gyatt|asteroidSpawner|wireless|hiddenWire|Passageway|temp lol|deadly'
-rows=[]; seen={}; skipped=collections.Counter(); prev=[]; big=[]; TAG={}
+LONG=[]; rows=[]; seen={}; skipped=collections.Counter(); prev=[]; big=[]; TAG={}
 def quads(faces,info):
     """polygons -> quads of 4 x (x y z u v), positions 1/1024 block, uv 1/65535"""
     r=[]
@@ -294,7 +294,7 @@ def add(name,title,path,ps,g,tab,snd,craft=None):
     if max(n)>16 and not huge: big.append(name); return
     plant=re.search(PLANT,path) is not None and not re.search(r'wired|wirePile|wireSpool|mushflat|Antenn',path)
     if tree or '_sprig_' in path:            # roots go into the ground, as deep as the game's stumps do
-        sink=1.3 if 'oak' in path else 1.2 if 'mushroom' in path else 1.04
+        sink=.9 if 'oak' in path or 'pine_1x1x10' in path else 1.2 if 'mushroom' in path else 1.54
         if 'sprig' in path: sink=.9
         if 'sapling' in path or 'mushflat' in path: sink=0
         lo=lo+np.array([0,sink,0])
@@ -310,6 +310,19 @@ def add(name,title,path,ps,g,tab,snd,craft=None):
     parts=sorted(occ|{(0,0,0)},key=lambda q:(q!=(0,0,0),q[1],-q[2],q[0]))
     if tree:            # the picture hangs on the trunk; leaves and caps get their own solid cells so you can stand on them
         parts+=[q for q,k in real.most_common(400) if q not in occ and k>=12 and max(map(abs,q))<16 and q[1]>=0][:128-len(parts)]
+    # Sodium only draws 8 blocks past a chunk section: every face must sit near the cell that draws it
+    if faces and (np.ptp(allv:=np.concatenate([p for _,p,_ in faces]),axis=0).max()>8):
+        fl=np.array([p.min(0) for _,p,_ in faces]); fh=np.array([p.max(0) for _,p,_ in faces]); mid=(fl+fh)/2
+        for _ in range(400):
+            ar=np.array(parts); ok=((fl[:,None]-ar[None]>=-7.9)&(fh[:,None]-ar[None]<=8.9)).all(2); no=~ok.any(1)
+            if not no.any(): break
+            c_=np.floor(mid[no]); u_,ct=np.unique(c_,axis=0,return_counts=True)
+            if len(parts)>=128:                      # make room: drop a cell others can cover for
+                sup=ok.sum(1); free=[i for i in range(len(parts)-1,0,-1) if not (ok[:,i]&(sup==1)).any()]
+                if not free: break
+                parts.pop(free[0])
+            parts.append(tuple(int(x) for x in u_[ct.argmax()]))
+        ar=np.array(parts); ok=((fl[:,None]-ar[None]>=-7.9)&(fh[:,None]-ar[None]<=8.9)).all(2); dist=np.abs(ar[None]-cell[:,None]).sum(2)+np.where(ok,0,1e6); near=dist.argmin(1); cur_ok=np.array([ok[i][(ar==cell[i]).all(1)].any() for i in range(len(faces))]); cell=np.where(cur_ok[:,None],cell,ar[near]); LONG.append((name,int((~ok.any(1)).sum()),len(parts)))
     keys={k for k,_,_ in raw}; tx,info=sheet(keys)
     if info and len(info[1])>64: big.append(name+'?'); return
     textures={'palette':'yeepmod:block/'+tx,'particle':'yeepmod:block/'+tx}
@@ -403,5 +416,5 @@ with open(OUT+'/godeep_meshes.bin','wb') as f:
 print('quads',sum(sum(c) for _,_,c in INDEX),'bin MB',os.path.getsize(OUT+'/godeep_meshes.bin')/1e6)
 json.dump([rows,TAG],open('reg3.json','w')); pickle.dump(prev,open('prev3.pkl','wb'))
 st=sum(max(2,r[5])*4*(2 if '@' in r[6] or 'door' in r[4] else 1) for r in rows)
-print('blocks',len(rows),'gd',sum(r[7]=='G' for r in rows),'yeeps',sum(r[7]=='Y' for r in rows),'states',st,'doors',[r[0] for r in rows if 'door' in r[4]],'flat colours',len(flat),'sheets',len(sheets)); print(dict(skipped),'too big',len(big),big); print('old props not matched',want)
+print('reach fixed',LONG); print('blocks',len(rows),'gd',sum(r[7]=='G' for r in rows),'yeeps',sum(r[7]=='Y' for r in rows),'states',st,'doors',[r[0] for r in rows if 'door' in r[4]],'flat colours',len(flat),'sheets',len(sheets)); print(dict(skipped),'too big',len(big),big); print('old props not matched',want)
 print(os.popen(f'du -sm {OUT}; find {OUT} -type f | wc -l').read())

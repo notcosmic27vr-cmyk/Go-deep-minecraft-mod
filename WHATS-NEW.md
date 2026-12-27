@@ -2,9 +2,40 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
-## December 26, 2026: map fixes, mushroom caves, mod 1.16.3, textures v8, shaders v5 and v3
+## December 26, 2026: simulated Go Deep caves, mod 1.16.4, textures v9
 
-![The caves](go-deep-caves.png)
+![The special rooms](go-deep-caves.png)
+
+### Go Deep Map
+The caves are now generated the way the game does it, using the rules in its files:
+- 22 of the game's own rooms in two layers, at the game's real depths, joined doorway to doorway with its tunnel shapes.
+- **No Minecraft ores.** Ores are Go Deep's blocks in small deposits, with the game's limit of each per world, like 32 copper and 3 coal.
+- Pots, plants, mushrooms and lights follow each room's own settings.
+- The background islands are smooth again.
+
+| Room | Go there |
+|---|---|
+| Bear fight room | `/tp @s -55 35 27` |
+| Frog swamp | `/tp @s -32 56 -76` |
+| Parkour treasure | `/tp @s 80 48 12` |
+| Key puzzle | `/tp @s 81 49 -43` |
+| Shark arena | `/tp @s -16 -35 44` |
+| Keycard room | `/tp @s -69 -42 -59` |
+| Squid treasure | `/tp @s 78 -54 -25` |
+| Mushroom caves entrance | `/tp @s 72 -35 56` |
+
+What is not the same: the game's odds for picking rooms and its exact layout code are not in the files, so this is one possible world, not a daily map. There are no animals or bosses. Many mushroom cave doorways are up on ledges, so fly or climb. If you built on the old map, keep a copy, because this one is a new world.
+
+### Mod 1.16.4
+- **Giant mushrooms, big trees and other huge blocks** no longer stretch into long slabs.
+- **Tree trunks** have their stump back, and roots sit at the game's depth.
+
+### Textures v9
+- **Planks, cobblestone, smooth stone and bricks** are at the game's exact scale. The single-block versions were zoomed in too far, which showed when connected textures were off.
+- New clay and sandstone for the deposits, matched by eye.
+- The file name changed, so turn v9 on under Resource Packs and turn the old one off.
+
+## December 26, 2026: map fixes, mushroom caves, mod 1.16.3, textures v8, shaders v5 and v3
 
 ### Go Deep Map
 - **Mushroom caves** from the game, about 70 blocks down, with two tunnels leading to them.
