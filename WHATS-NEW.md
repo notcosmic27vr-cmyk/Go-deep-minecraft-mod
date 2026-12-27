@@ -2,6 +2,12 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
+## December 27, 2026: road and roof shadows, mod 1.21.1
+
+- **The dark triangles on wooden roads, roofs and walls are gone.** 1.21.0 fixed the newer blocks but missed the older wooden shapes: one block drew a triangle for the whole piece, so its shadows came from the wrong place. Now each block draws its own part.
+- Checked by running Sodium's own shadow code on 91 older shapes, walled in on every side: 9 had hard shadow edges before, none do now.
+- Blocks already in your worlds stay as they are. Just swap the jar.
+
 ## December 27, 2026: paint and turn any block, mod 1.21.0
 
 - **Paint blocks with dye.** Right-click one of the mod's plain blocks to paint its main colour. Sneak and right-click to paint all of it.

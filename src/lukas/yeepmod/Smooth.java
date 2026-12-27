@@ -84,6 +84,10 @@ final class Smooth {
                 to.pos(i, a[0], a[1], a[2]).uv(i, a[3], a[4]);
             }
             else fix(to);
+            float cx = 0, cy = 0, cz = 0;
+            for (int i = 0; i < 4; i++) { cx += to.x(i) / 4; cy += to.y(i) / 4; cz += to.z(i) / 4; }
+            // leaves and the like hang outside the block that draws them: corner shadows would come from the wrong place
+            if (Math.min(cx, Math.min(cy, cz)) < -.1f || Math.max(cx, Math.max(cy, cz)) > 1.1f) to.ambientOcclusion(net.fabricmc.fabric.api.util.TriState.FALSE);
             to.emit();
         });
     }

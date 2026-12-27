@@ -224,9 +224,10 @@ def finish(raw,cells=True):
     for k,p,u in raw:
         P=[np.c_[p,u]]
         if k[0]=='t': P=cut(cut(P,3,0),4,0)
+        nv=np.cross(p[1]-p[0],p[2]-p[0]); nl=np.linalg.norm(nv); big_=nl>.12 and np.abs(nv).max()>.99*nl      # flat faces of any size stop at block edges, for even shading
         if cells:
             for ax in range(3):
-                if np.ptp(p[:,ax])>1.02: P=cut(P,ax,0)
+                if np.ptp(p[:,ax])>1.02 or big_: P=cut(P,ax,0)
         for q in P:
             n=np.cross(q[1,:3]-q[0,:3],q[2,:3]-q[0,:3])
             if len(q)>3 or (n@n)>1e-10: out.append((k,q[:,:3],q[:,3:]))
@@ -283,7 +284,7 @@ def door(path,ps,g):
         d=T[:3,3].copy(); ax=int(np.abs(d).argmax()); S=np.eye(4); lim=(T[:3,:3]@np.array([m['v'].min(0),m['v'].max(0)]).T).T+d; e=lim[np.abs(lim[:,ax]).argmax(),ax]
         S[ax,ax]=.1; S[ax,3]=e*.9; return S@T
     return f
-FORCE=set()
+FORCE=set(); LAYOUT=json.load(open('layout.json')) if os.path.exists('layout.json') else {}
 def add(name,title,path,ps,g,tab,snd,craft=None):
     global LO
     LO=0; raw=prefab(g,ps)
@@ -337,6 +338,11 @@ def add(name,title,path,ps,g,tab,snd,craft=None):
                 parts.pop(free[0])
             parts.append(tuple(int(x) for x in u_[ct.argmax()]))
         ar=np.array(parts); ok=((fl[:,None]-ar[None]>=-7.9)&(fh[:,None]-ar[None]<=8.9)).all(2); dist=np.abs(ar[None]-cell[:,None]).sum(2)+np.where(ok,0,1e6); near=dist.argmin(1); cur_ok=np.array([ok[i][(ar==cell[i]).all(1)].any() for i in range(len(faces))]); cell=np.where(cur_ok[:,None],cell,ar[near]); LONG.append((name,int((~ok.any(1)).sum()),len(parts)))
+    if name in LAYOUT:       # released blocks keep their part numbers, or the ones already standing in worlds would scramble
+        parts=[tuple(map(int,c_.split(':')[0].split(','))) for c_ in LAYOUT[name][0].split('@')[0].split(';')]; ar=np.array(parts)
+        if faces:
+            fl=np.array([p.min(0) for _,p,_ in faces]); fh=np.array([p.max(0) for _,p,_ in faces]); ok=((fl[:,None]-ar[None]>=-7.9)&(fh[:,None]-ar[None]<=8.9)).all(2); cell=ar[(np.abs(ar[None]-cell[:,None]).sum(2)+np.where(ok,0,1e6)).argmin(1)]
+            if not ok.any(1).all(): print('TOO FAR',name,int((~ok.any(1)).sum()))
     keys={k for k,_,_ in raw}; tx,info=sheet(keys)
     if info and len(info[1])>64: big.append(name+'?'); return
     textures={'palette':'yeepmod:block/'+tx,'particle':'yeepmod:block/'+tx}
@@ -470,6 +476,8 @@ with open(OUT+'/godeep_meshes.bin','wb') as f:
     for (n,parts,cn),b in zip(INDEX,BIN):
         e=n.encode(); f.write(struct.pack('>H',len(e))+e+struct.pack('>HH',len(parts),len(cn))); f.write(b''.join(struct.pack('>bbb',*map(int,q)) for q in parts)); f.write(struct.pack('>%di'%len(cn),*cn)+b)
 print('quads',sum(sum(c) for _,_,c in INDEX),'bin MB',os.path.getsize(OUT+'/godeep_meshes.bin')/1e6)
+for r in rows:
+    if r[0] in LAYOUT: r[6],r[8]=LAYOUT[r[0]]
 json.dump([rows,TAG],open('reg3.json','w')); pickle.dump(prev,open('prev3.pkl','wb'))
 st=sum(max(2,r[5])*4*(2 if '@' in r[6] or 'door' in r[4] else 1) for r in rows)
 print('reach fixed',LONG); print('blocks',len(rows),'gd',sum(r[7]=='G' for r in rows),'yeeps',sum(r[7]=='Y' for r in rows),'states',st,'doors',[r[0] for r in rows if 'door' in r[4]],'flat colours',len(flat),'sheets',len(sheets)); print(dict(skipped),'too big',len(big),big); print('old props not matched',want)

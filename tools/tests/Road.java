@@ -1,0 +1,19 @@
+package lukas.yeepmod;
+import java.util.*;import com.google.gson.*;import net.fabricmc.fabric.api.client.renderer.v1.mesh.*;import net.minecraft.core.*;
+import net.caffeinemc.mods.sodium.client.model.light.data.*;import net.caffeinemc.mods.sodium.client.model.light.smooth.SmoothLightPipeline;import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadView;import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFlags;
+/** Sodium's own soft shadows on every older shape, walled in on all sides one block higher */
+public class Road{
+ static class L extends LightDataAccess{final Set<BlockPos> solid;L(Set<BlockPos> s){solid=s;level=(net.minecraft.client.renderer.block.BlockAndTintGetter)java.lang.reflect.Proxy.newProxyInstance(Road.class.getClassLoader(),new Class[]{net.minecraft.client.renderer.block.BlockAndTintGetter.class},(o,m,a)->m.getName().equals("cardinalLighting")?net.minecraft.world.level.CardinalLighting.DEFAULT:null);}public int get(int x,int y,int z){boolean s=solid.contains(new BlockPos(x,y,z));return s?packAO(.2f)|packOP(true)|packFO(true)|packFC(true):packSL(15)|packAO(1f);}}
+ static ModelQuadView view(QuadView q,Direction f){float[][] p=new float[4][];for(int i=0;i<4;i++)p[i]=new float[]{q.x(i),q.y(i),q.z(i)};var n=q.faceNormal();int nn=(Math.round(n.x()*127)&255)|(Math.round(n.y()*127)&255)<<8|(Math.round(n.z()*127)&255)<<16;int[] fl={0};
+  ModelQuadView v=(ModelQuadView)java.lang.reflect.Proxy.newProxyInstance(Road.class.getClassLoader(),new Class[]{ModelQuadView.class},(o,m,a)->switch(m.getName()){case "sodium$getX"->p[(int)a[0]][0];case "sodium$getY"->p[(int)a[0]][1];case "sodium$getZ"->p[(int)a[0]][2];case "sodium$getFlags"->fl[0];case "sodium$getLightFace"->f;case "sodium$getFaceNormal","sodium$getVertexNormal","sodium$getAccurateNormal","sodium$calculateNormal"->nn;case "sodium$getColor"->-1;case "sodium$getLight","sodium$getMaxLightQuad"->0;case "sodium$getTintIndex"->-1;case "sodium$hasColor"->false;case "sodium$getTexU","sodium$getTexV"->0f;default->null;});
+  fl[0]=ModelQuadFlags.getQuadFlags(v,f);return v;}
+ public static void main(String[] z)throws Exception{var rn=net.fabricmc.fabric.impl.client.indigo.renderer.IndigoRenderer.INSTANCE;var out=new StringBuilder();
+  JsonObject cells=JsonParser.parseString(java.nio.file.Files.readString(java.nio.file.Path.of(z[0]))).getAsJsonObject();var dump=new java.io.PrintWriter(z[1]);
+  for(var e:cells.entrySet()){List<int[]> cs=new ArrayList<>();List<JsonArray> ts=new ArrayList<>();Set<BlockPos> own=new HashSet<>();
+   for(var x:e.getValue().getAsJsonArray()){var a=x.getAsJsonArray();var c=a.get(0).getAsJsonArray();int[] k={c.get(0).getAsInt(),c.get(1).getAsInt(),c.get(2).getAsInt()};cs.add(k);ts.add(a.get(1).getAsJsonArray());own.add(new BlockPos(k[0],k[1],k[2]));}
+   int top=cs.stream().mapToInt(k->k[1]).max().getAsInt();Set<BlockPos> s=new HashSet<>(own);for(BlockPos b:own)for(int dx=-1;dx<2;dx++)for(int dz=-1;dz<2;dz++){BlockPos k=new BlockPos(b.getX()+dx,top,b.getZ()+dz);if(!own.contains(k)){s.add(k);s.add(k.above());}}
+   var pipe=new SmoothLightPipeline(new L(s));
+   for(int c=0;c<cs.size();c++){int[] k=cs.get(c);MutableMesh a=rn.mutableMesh(),b=rn.mutableMesh();QuadEmitter m=a.emitter();for(var t:ts.get(c)){var q=t.getAsJsonArray();for(int i=0;i<4;i++){int j=Math.min(i,2)*5;m.pos(i,q.get(j).getAsFloat(),q.get(j+1).getAsFloat(),q.get(j+2).getAsFloat()).uv(i,q.get(j+3).getAsFloat(),q.get(j+4).getAsFloat());}m.emit();}
+    Smooth.copy(a,b.emitter());BlockPos at=new BlockPos(k[0],k[1],k[2]);b.forEach(q->{Direction f=Smooth.face(q);if(f!=Direction.UP)return;QuadLightData d=new QuadLightData();pipe.calculate(view(q,f),at,d,null,f,f,false);dump.print(e.getKey());for(int i=0;i<4;i++)dump.printf(Locale.ROOT," %.4f %.4f %.4f %.4f",q.x(i)+k[0],q.y(i)+k[1],q.z(i)+k[2],d.br[i]);dump.println();});}}
+  dump.close();System.out.println("done");}
+}
