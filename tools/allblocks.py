@@ -283,6 +283,7 @@ def door(path,ps,g):
         d=T[:3,3].copy(); ax=int(np.abs(d).argmax()); S=np.eye(4); lim=(T[:3,:3]@np.array([m['v'].min(0),m['v'].max(0)]).T).T+d; e=lim[np.abs(lim[:,ax]).argmax(),ax]
         S[ax,ax]=.1; S[ax,3]=e*.9; return S@T
     return f
+FORCE=set()
 def add(name,title,path,ps,g,tab,snd,craft=None):
     global LO
     LO=0; raw=prefab(g,ps)
@@ -309,13 +310,17 @@ def add(name,title,path,ps,g,tab,snd,craft=None):
         lo=lo+np.array([0,sink,0])
     if '/iron_post/' in path and n[1]==1 and size[1]<.9: lo=lo-np.array([0,(1-size[1])/2,0])      # posts run through the middle of the block, like in the game
     faces=finish(tidy(raw,n,lo,c)); key=hashlib.md5(b''.join(np.round(np.sort(np.round(p,2).reshape(-1)),2).tobytes()+str(k).encode() for k,p,_ in sorted(faces,key=lambda f:(str(f[0]),tuple(np.round(f[1].mean(0),2)))))).hexdigest()
-    if key in seen and not craft: skipped['looks the same as another']+=1; return
+    if key in seen and not craft and name not in FORCE: skipped['looks the same as another']+=1; return
     seen[key]=name; cell=cellof(faces,n); occ={tuple(x) for x in cell}
     if tree: real=collections.Counter(map(tuple,np.floor(samples(faces)-1e-4).astype(int).tolist())); occ={(0,y,0) for y in range(min(n[1],8))}; cell=np.stack([np.zeros(len(cell),int),np.clip(cell[:,1],0,min(n[1],8)-1),np.zeros(len(cell),int)],1)
     if huge and not tree:                    # one of a kind and enormous: solid along its main parts only
         cn=collections.Counter(map(tuple,cell.tolist())); keep=[q for q,_ in cn.most_common(128)]; low=[q for q in cn if q[1]<=2]; keep=(sorted(set(low),key=lambda q:-cn[q])+[q for q in keep if q not in low])[:128]
         occ=set(keep); K_=np.array(keep); cell=np.array([K_[np.abs(K_-c_).sum(1).argmin()] for c_ in cell])
-    if len(occ)>128: big.append(name); return
+    CAP=128
+    if len(occ)>128 and name in FORCE:            # the big terrain pieces: every cell inside is part of it
+        shell=set(occ); occ|={(x,y,-z) for x in range(n[0]) for y in range(n[1]) for z in range(n[2])}; CAP=len(occ); INNER={q for q in occ if all(tuple(np.add(q,e)) in occ for e in ((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)))}
+    else: INNER=set()
+    if len(occ)>CAP: big.append(name); return
     parts=sorted(occ|{(0,0,0)},key=lambda q:(q!=(0,0,0),q[1],-q[2],q[0]))
     if tree:            # the picture hangs on the trunk; leaves and caps get their own solid cells so you can stand on them
         parts+=[q for q,k in real.most_common(400) if q not in occ and k>=12 and max(map(abs,q))<16 and q[1]>=0][:128-len(parts)]
@@ -326,7 +331,7 @@ def add(name,title,path,ps,g,tab,snd,craft=None):
             ar=np.array(parts); ok=((fl[:,None]-ar[None]>=-7.9)&(fh[:,None]-ar[None]<=8.9)).all(2); no=~ok.any(1)
             if not no.any(): break
             c_=np.floor(mid[no]); u_,ct=np.unique(c_,axis=0,return_counts=True)
-            if len(parts)>=128:                      # make room: drop a cell others can cover for
+            if len(parts)>=CAP:                      # make room: drop a cell others can cover for
                 sup=ok.sum(1); free=[i for i in range(len(parts)-1,0,-1) if not (ok[:,i]&(sup==1)).any()]
                 if not free: break
                 parts.pop(free[0])
@@ -345,6 +350,7 @@ def add(name,title,path,ps,g,tab,snd,craft=None):
         lists.append(quads(fs,info)); D({'fabric:type':'yeepmod:part','mesh':name,'part':i,'textures':textures},f'models/block/{name}_{i}.json')
         if solid and not tree: bx=columns(allp,q)
         else: bx=hit(SP[(SC==q).all(1)]-np.array(q)) if len(SP) else ''
+        if tuple(q) in INNER: bx='0,0,0,16,16,16'
         spec.append(','.join(map(str,q))+':'+bx)
         if dr:
             fs=[f for f,s in zip(fo,(co==q).all(1)) if s]; opens.append(quads(fs,info)); D({'fabric:type':'yeepmod:part','mesh':name,'part':i,'mode':'open','textures':textures},f'models/block/{name}_open_{i}.json')
@@ -401,6 +407,42 @@ for k in sorted(P,key=lambda k:(k.split('/')[-1] not in want,yo.index(k.split('/
     if re.search(SKIP,k): skipped['spawners, invisible and powered copies']+=1; continue
     if re.fullmatch(r'(1x1|1x2|1x4|1x8|2x2|2x4|2x2x2|1x1_slab[24]\w*|1x1_slab43|1x1_slope|1x1_slope_corner\w+|1x[24]x[12]_slope|1x1_stair2\w*|1x4_stair2)_wooden',n) and not re.search('Pyramid|half',n): skipped['already there in every colour']+=1; continue
     add('y_'+snake(n),nice(n,'y'),p,P[k],'y','Y',sound(p,'y'))
+# blocks asked for by name, from Yeeps 2.36
+_U='/mnt/user-data/uploads/Go Deep/Minecraft mod/work/'; P6,M6,X6=pickle.load(open(_U+'yeeps36.pkl','rb')); DEC=pickle.load(open(_U+'yeeps_dec.pkl','rb')); _,MI,XI=(lambda z:(z[0],z[1],z[2]))(pickle.load(open(_U+'items_y.pkl','rb'))); PI=pickle.load(open(_U+'items_y.pkl','rb'))[0]['Item_SuperpowerModule']; MY,XY=G['y'][1],G['y'][2]
+for f_ in os.listdir('/home/claude/x36/Resources/mapobjects'):
+    for q_ in os.listdir('/home/claude/x36/Resources/mapobjects/'+f_): shutil.copy(f'/home/claude/x36/Resources/mapobjects/{f_}/{q_}',XD+'n36_'+q_)
+for k,m in M6.items(): MY['n'+k]=m
+for k,x in X6.items(): XY['n'+k]=dict(x,tex={a:('n36_'+b[0].split('/')[-1],b[1]) for a,b in x['tex'].items() if b[0]})
+for k in ('cardboard','lips'): XY['n'+k]=dict(name=k,shader='Organic',tex={},fl={},col={'_Color':{'cardboard':'{r: .72, g: .54, b: .36}','lips':'{r: .86, g: .13, b: .22}'}[k]})
+def disc(a):      # a flat piece of cardboard, as deep as the game's
+    a=np.array(a); n_=len(a); v=np.r_[np.c_[a,np.full(n_,-.012)],np.c_[a,np.full(n_,.012)]]; t=[]
+    for i in range(1,n_-1): t+=[[0,i+1,i],[n_,n_+i,n_+i+1]]
+    for i in range(n_): j=(i+1)%n_; t+=[[i,j,n_+j],[i,n_+j,n_+i]]
+    return dict(v=v,col=None,uv=None,subs=[np.array(t)[:,::-1]])
+SH={'CardboardCircle':disc([(.09*math.cos(q*math.pi/10),.09*math.sin(q*math.pi/10)) for q in range(20)]),'CardboardSquare':disc([(-.085,-.085),(.085,-.085),(.085,.085),(-.085,.085)]),'CardboardEquilateralTriangle':disc([(-.1,-.075),(.1,-.075),(0,.098)])}
+ICON={'Dash':(5,4),'DoubleJump':(5,5),'HoldLaser':(4,3)}; _ic=cv2.imread(_U+'powerModules_icons.png')
+glob36=[m for o in P6[next(k for k in P6 if k.endswith('ingredientSpawner_egg'))] for m in o['mats'] if X6[m]['name']=='GlobalColorPalette_0.mat'][0]
+SAME={'1x1_drumSnare','2x2x2_cauldron','prop_2x2x2_spaceCrate'}      # the mod already has these three
+TITLE={'lootCrate_military':'Military Loot Crate','lootCrateLoadingConsole':'Loot Crate Loading Console','flagSpawner':'Flag Spawner','woodenTradingTable':'Wooden Trading Table','cardPurchaseConsole':'Card Purchase Console','cardChallengeBoard':'Card Challenge Board','resetSupplyDropBlock':'Reset Supply Drop','prop_paintBucket':'Paint Bucket','prop_sprayCans':'Spray Cans','prop_wetPaint':'Wet Paint Sign'}
+for k in P6:
+    n=k.split('/')[-1]; ps=[dict(o,mesh='n'+o['mesh'],mats=['n'+m for m in o['mats']]) for o in P6[k]]
+    if n in SAME: continue
+    if 'itemDecorationSpawner' in n:
+        w=n.split('_')[-1]; ps=[o for o in ps if 'decorationLOD0' not in o['path']]; T=np.eye(4)
+        if w in SH: m_,mt,h_=SH[w],['ncardboard'],-.15+{'CardboardCircle':.09,'CardboardSquare':.085,'CardboardEquilateralTriangle':.075}[w]
+        elif w=='TopHat': m_,mt=DEC['topHat'],['n'+glob36]*2; T[:3,:3]=[[1.3,0,0],[0,0,1.3],[0,-1.3,0]]; h_=-.15+.0275*1.3
+        elif w=='BadgeLips': m_,mt=DEC['badgeLips.002'],['nlips']; T[:3,:3]*=2; h_=-.15+.066
+        else: m_,mt=DEC['gadgetAccessory_googlyEye_LOD1'],['n'+glob36]*2; T[:3,:3]=np.diag([-2,2,-2]); h_=-.15+.081
+        T[1,3]=h_; MY['dec'+w]=m_; ps.append(dict(path=n+'/item',on=True,M=T,mesh='dec'+w,mats=mt))
+    if 'superpowerSpawner' in n:
+        w=n.split('_')[-1]; y_,x_=ICON[w]; cv2.imwrite(XD+f'n36_power_{w}.png',_ic[y_*128:y_*128+128,x_*128:x_*128+128]); XY['npow'+w]=dict(name='power',shader='Organic',tex={'_MainTex':(f'n36_power_{w}.png','m_Scale: {x: 1, y: 1}')},col={'_Color':'{r: 1, g: 1, b: 1}'},fl={'_SampleTexture':'1'}); T=np.eye(4); T[1,3]=-.2+.147+.01
+        for o in PI: MY['pm'+o['mesh']]=MI[o['mesh']]; ps.append(dict(path=n+'/module',on=True,M=T,mesh='pm'+o['mesh'],mats=['npow'+w] if 'Label' in o['path'] else ['n'+glob36]))
+    for o in ps: o['R']=np.eye(4); o['R'][:3,3]=0
+    root=[o for o in ps if '/' not in o['path']]
+    if root:
+        for o in ps: o['R'][:3,3]=root[0]['M'][:3,3]
+    nm='y_'+snake(n); FORCE.add(nm); add(nm,TITLE.get(n) or nice(n,'y').replace('Npc','NPC'),k[20:],ps,'y','Y',sound(k[20:],'y'))
+got={r[0] for r in rows}; print('ASKED',len(FORCE),'missing',FORCE-got,[(r[0],r[5]) for r in rows if r[0] in FORCE and r[5]>60])
 # the map's background islands, blocky: hidden from the menus, drawn far bigger by display objects
 from isl import island
 ISO={}; VOX=6

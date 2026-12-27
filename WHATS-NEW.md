@@ -2,6 +2,16 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
+## December 27, 2026: 67 more Yeeps blocks, mod 1.20.0
+
+From Yeeps 2.36, in the Yeeps tab:
+
+- **Terrain:** 16x16x4, 16x6x4 and 8x8x4 grass rock, plus 8x8x4 bare grass rock, moon rock, fantasy rock, snow rock, sand and sand dune. The largest places 1,024 blocks at once.
+- **Building:** concrete (4x4, 2x1x2, 8x4x8), canvas, climbable prison bars, barbed wire, a powered confetti cannon and a zipline pylon with flags.
+- **Machines:** six tech webs, card purchase console, card challenge board, reset supply drop, loot crate loading console, wooden trading table and the military loot crate.
+- **Spawners:** 16 ingredients, 7 gnomes, 6 item decorations, 3 superpowers, flag and small health pack. They are decoration: they don't spawn anything.
+- **Props:** paint bucket, spray cans and wet paint sign.
+
 ## December 27, 2026: railings join up, mod 1.19.2
 
 - **Iron post corners and ends now connect to the posts beside them.** They sat 0.16 of a block off, which left gaps.
