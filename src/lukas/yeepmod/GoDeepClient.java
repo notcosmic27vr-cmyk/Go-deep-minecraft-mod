@@ -9,5 +9,6 @@ public class GoDeepClient implements ClientModInitializer {
         UnbakedModelDeserializer.register(YeepMod.id("part"), new PartModel());
         PaintedModel.register();
         Screens.register();
+        FlameView.register();
     }
 }

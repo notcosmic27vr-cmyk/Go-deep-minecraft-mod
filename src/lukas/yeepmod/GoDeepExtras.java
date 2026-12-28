@@ -37,6 +37,7 @@ public class GoDeepExtras implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Flames.register();
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register(Rope::repair);
         List<Item> tab = tab("GO_DEEP_ITEMS"), yeeps = tab("ITEMS"), wood = tab("WOOD_ITEMS");
         try (var in = new BufferedReader(new InputStreamReader(GoDeepExtras.class.getResourceAsStream("/godeep_blocks.txt"), StandardCharsets.UTF_8))) {

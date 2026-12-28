@@ -5,7 +5,6 @@ import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.Registry;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -132,7 +131,14 @@ public class Machine extends BaseContainerBlockEntity {
             }
             if (burn > 0) {
                 burn--;
-                if (burn % 8 == 0) s.sendParticles(heat > 2 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME, pos.getX() + .5, pos.getY() + .35, pos.getZ() + .5, 1, .2, .1, .2, .005);
+                if (burn % 2 == 0) {                    // Go Deep's furnace flame: the same orange for every tier, just under the middle
+                    BlockPos lo = pos, hi = pos;
+                    for (int[] c : Turner.cells(getBlockState())) {
+                        BlockPos q = getBlockState().hasProperty(ShapeBlock.FACING) ? TiltBlock.shift(pos, c, getBlockState().getValue(ShapeBlock.FACING), 1) : pos;
+                        lo = BlockPos.min(lo, q); hi = BlockPos.max(hi, q);
+                    }
+                    s.sendParticles(Flames.TYPES[Flames.FURNACE], (lo.getX() + hi.getX() + 1) / 2., (lo.getY() + hi.getY() + 1) / 2. - (kind == 2 ? .8 : .32), (lo.getZ() + hi.getZ() + 1) / 2., 1, 0, 0, 0, 0);
+                }
                 if (burn % 60 == 0) s.playSound(null, pos, GoDeepSounds.FIRE, SoundSource.BLOCKS, .5f, 1f);
             }
         }

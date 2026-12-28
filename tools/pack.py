@@ -38,7 +38,7 @@ open(J+'/godeep_raise.txt','w').write('\n'.join(rz)+'\n'); print('raised',rz[0])
 reg2,titles2,craft2,shapes2=json.load(open('reg2.json')); reg2=[x for x in reg2 if x[0] not in new3]; titles2={k:v for k,v in titles2.items() if k not in new3}
 reg=[x for x in json.load(open('reg.json')) if x[0] not in new3]; L=json.load(open(J+'/assets/yeepmod/lang/en_us.json'))
 plant={'boomshroom','cave_mushroom','round_shroom','pointy_shroom','light_plant','cave_fern','cattail'}
-kind={'torch':'torch,0.5,0.92,0.5','wall_torch':'torch,0.5,1.02,0.26','campfire':'fire,1,0.75,1'}
+kind={'torch':'torch,0.5,0.81,0.5','wall_torch':'torch,0.5,0.79,0.23','campfire':'fire,1,0.3,1'}
 with open(J+'/godeep_blocks.txt','w') as f:
     for name,title,snd,st,li,spec,parts in reg:
         f.write('|'.join([name,snd,str(st),str(li),kind.get(name,'plant' if name in plant else 'shape'),str(parts),spec,'G'])+'\n')
@@ -71,6 +71,12 @@ for f in sorted(os.listdir(S)):
     if n in('ignite','warp'): os.remove(S+f); continue
     ev.setdefault(n,{'sounds':[]})['sounds'].append({'name':'yeepmod:'+f[:-4],'volume':vol(S+f,n)})
 json.dump(ev,open(J+'/assets/yeepmod/sounds.json','w'),indent=1); print('volumes',sorted(VOL)[::6])
+# ---- fire: Go Deep's cubes. The outline is its VFX_RoundCube seen from the front
+import cv2 as _cv, numpy as _np
+os.makedirs(J+'/assets/yeepmod/particles',exist_ok=True); os.makedirs(J+'/assets/yeepmod/textures/particle',exist_ok=True)
+_o=_np.zeros((256,256),'u1'); _cv.fillPoly(_o,[_np.array([[(1+a)*127.5,(1+b)*127.5] for a,b in ((-.7,-1),(.7,-1),(1,-.7),(1,.7),(.7,1),(-.7,1),(-1,.7),(-1,-.7))]).round().astype('i4')],255)
+for n,a in (('fire_cube',_cv.resize(_o,(32,32),interpolation=_cv.INTER_AREA)),('fire_square',_np.full((8,8),255,'u1'))): _cv.imwrite(J+f'/assets/yeepmod/textures/particle/{n}.png',_np.dstack([_np.full(a.shape,255,'u1')]*3+[a]))
+for n in ('fire_core','fire_stream','fire_glow','fire_ember','fire_smoke','torch_fire','furnace_fire'): json.dump({'textures':['yeepmod:'+('fire_square' if n in('fire_ember','torch_fire') else 'fire_cube')]},open(J+f'/assets/yeepmod/particles/{n}.json','w'))
 # ---- recipes
 D=J+'/data/yeepmod/recipe/'; os.makedirs(D); cnt=0
 ids=set(f[:-5] for f in os.listdir(J+'/assets/yeepmod/items'))
@@ -153,8 +159,8 @@ ax['values']+=['yeepmod:'+n for n,s in sd.items() if s in('wood','pot')]; json.d
 old=['dark_furnace','sandstone_furnace','smart_storage','smart_storage_input','smart_storage_output','copper_chest','warp_beacon']
 json.dump({'values':['yeepmod:'+n for n,s in sd.items() if s in('metal','stone')]+['yeepmod:'+n for n in old if 'yeepmod:'+n not in ax['values']]},open(T+'pickaxe.json','w'))
 sv=json.load(open(T+'shovel.json')); sv['values']+=['yeepmod:'+n for n,s in sd.items() if s=='dirt']; json.dump(sv,open(T+'shovel.json','w'))
-m=json.load(open(J+'/fabric.mod.json')); m['version']='1.21.2'; m['entrypoints']['main'].append('lukas.yeepmod.GoDeepExtras'); m['entrypoints']['client'].append('lukas.yeepmod.GoDeepClient'); json.dump(m,open(J+'/fabric.mod.json','w'))
-os.makedirs('/mnt/user-data/outputs',exist_ok=True); out='/mnt/user-data/outputs/yeepmod-1.21.2.jar'
+m=json.load(open(J+'/fabric.mod.json')); m['version']='1.21.3'; m['entrypoints']['main'].append('lukas.yeepmod.GoDeepExtras'); m['entrypoints']['client'].append('lukas.yeepmod.GoDeepClient'); json.dump(m,open(J+'/fabric.mod.json','w'))
+os.makedirs('/mnt/user-data/outputs',exist_ok=True); out='/mnt/user-data/outputs/yeepmod-1.21.3.jar'
 z=zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9)
 z.write(J+'/META-INF/MANIFEST.MF','META-INF/MANIFEST.MF')
 for r,_,fs in os.walk(J):

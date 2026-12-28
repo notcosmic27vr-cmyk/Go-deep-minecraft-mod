@@ -2,6 +2,20 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
+## December 28, 2026: Go Deep fire, mod 1.21.3, textures v12
+
+Go Deep's fire isn't a picture. It is made of small glowing cubes, so Minecraft's flames are now made of the same cubes.
+
+### Mod 1.21.3
+- **Torches, the campfire pit and all three furnaces** use Go Deep's own fire: same colours, sizes, speed and amount as the game's files.
+- **The tier 3 furnace no longer burns blue.** Every furnace in Go Deep burns orange.
+- Furnace flames now sit inside the furnace instead of at one corner.
+
+### Textures v12
+- **Minecraft's own fire** is redrawn with the same cubes: fire blocks, campfires, torch tips, flame particles and lava sparks.
+- Soul fire uses the same cubes in blue and copper torches in green, because Go Deep has neither.
+- The file name changed, so turn v12 on under Resource Packs and turn the old one off.
+
 ## December 27, 2026: ziplines show their rope, mod 1.21.2
 
 - **The rope between zipline anchors is visible again.** Anchors did tie themselves together, but on Minecraft 26.3 the rope was saved as air.
