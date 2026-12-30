@@ -96,7 +96,7 @@ for n,p,*c in [('lantern',' I /GTG/ I '),('torch','t/S/S',4),('campfire','kSk/St
  ('supply_crate','kSk/SKS/kSk'),('weapon_crate','vIv/IKI'),('tool_crate','yIy/IKI'),('large_supply_crate','99'),
  ('colony_crate','PLP/LKL/PLP'),('cardboard_box','ppp/p p/ppp'),('wheelbarrow','I I/III/S S'),('wire_spool','PsP/sSs/PsP'),('sturdy_table','PPP/I I'),
  ('zipline_anchor',' s / U / k '),('boomshroom','mXm/ X / S '),('light_plant',' q /HqH/ H '),
- ('achievements_board','PgP/ppp/P P'),('research_tree','ooo/PNP/ S '),('smart_storage','III/bKb/IRI'),('smart_storage_input','IKI/ R '),('smart_storage_output',' R /IKI'),
+ ('achievements_board','LLL/SLS'),('research_tree','LLL/SLS/ G '),('smart_storage','III/bKb/IRI'),('smart_storage_input','IKI/ R '),('smart_storage_output',' R /IKI'),
  ('warp_beacon',' E /rIr/gIg'),('water_cooler','G/w/I'),('basic_bomb',' s /IXI/ I '),('garden_gnome',' r /ccc/ l '),('wooden_chest','LPL/PKP/LPL'),('copper_chest','UUU/UKU/UUU'),('ration_box','PPP/uKu/PPP'),
  ('wood_post_1x1','L/L',4),('go_deep_character','lll/lcl/l l'),('go_deep_character_posed','l l/lcl/lll')]: sh(n,p,*c)
 sl('marshmallow_basket','uuuk'); sl('wall_torch',['yeepmod:torch']); sl('torch',['yeepmod:wall_torch'],1,'torch_from_wall_torch'); sl('red_pot',['yeepmod:clay_pot_round','r'])
@@ -159,8 +159,8 @@ ax['values']+=['yeepmod:'+n for n,s in sd.items() if s in('wood','pot')]; json.d
 old=['dark_furnace','sandstone_furnace','smart_storage','smart_storage_input','smart_storage_output','copper_chest','warp_beacon']
 json.dump({'values':['yeepmod:'+n for n,s in sd.items() if s in('metal','stone')]+['yeepmod:'+n for n in old if 'yeepmod:'+n not in ax['values']]},open(T+'pickaxe.json','w'))
 sv=json.load(open(T+'shovel.json')); sv['values']+=['yeepmod:'+n for n,s in sd.items() if s=='dirt']; json.dump(sv,open(T+'shovel.json','w'))
-m=json.load(open(J+'/fabric.mod.json')); m['version']='1.21.3'; m['entrypoints']['main'].append('lukas.yeepmod.GoDeepExtras'); m['entrypoints']['client'].append('lukas.yeepmod.GoDeepClient'); json.dump(m,open(J+'/fabric.mod.json','w'))
-os.makedirs('/mnt/user-data/outputs',exist_ok=True); out='/mnt/user-data/outputs/yeepmod-1.21.3.jar'
+m=json.load(open(J+'/fabric.mod.json')); m['version']='1.21.4'; m['entrypoints']['main'].append('lukas.yeepmod.GoDeepExtras'); m['entrypoints']['client'].append('lukas.yeepmod.GoDeepClient'); json.dump(m,open(J+'/fabric.mod.json','w'))
+os.makedirs('/mnt/user-data/outputs',exist_ok=True); out='/mnt/user-data/outputs/yeepmod-1.21.4.jar'
 z=zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED,compresslevel=9)
 z.write(J+'/META-INF/MANIFEST.MF','META-INF/MANIFEST.MF')
 for r,_,fs in os.walk(J):

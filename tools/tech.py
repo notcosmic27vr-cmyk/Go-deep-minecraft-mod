@@ -56,4 +56,6 @@ mix=[]
 for m in S['MixingManager'].split('inputItems:')[1:]:
     k=re.findall(r'key: (\w+)',m.split('_x59')[0]); mix.append((sorted(map(q,k[:-1])),q(k[-1])))
 print(cook,fuel,mix); gate={u:i for i,n in enumerate(nodes) for u in n['un']}; print('recipes not in a tree',sorted({r[0] for r in rec if r[0] not in gate}))
+W_,K_,G_=(rid('resource_'+k,0) for k in('wood','stick','glass'))          # added in Go Deep 0.1.8
+rec=[r for r in rec if r[0] not in('achievements_board','research_tree')]+[('achievements_board',1,[[W_]*3,[K_,W_,K_]],''),('research_tree',1,[[W_]*4,[K_,W_,W_,K_],['',G_,G_,'']],'')]
 json.dump(dict(nodes=nodes,rec=[r[:3] for r in rec],cook=cook,fuel=fuel,mix=mix),open('tech.json','w'))

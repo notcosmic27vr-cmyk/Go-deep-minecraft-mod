@@ -9,7 +9,7 @@ Go Deep blocks, sounds and textures in Minecraft 26.3 (Fabric). Unofficial fan p
 ## Install
 
 1. Install Fabric Loader 0.20.1 or newer and Fabric API for Minecraft 26.3.
-2. Put `releases/yeepmod-1.21.3.jar` in your `mods` folder and remove older versions.
+2. Put `releases/yeepmod-1.21.4.jar` in your `mods` folder and remove older versions.
 3. Optional textures: put `releases/GoDeep-Textures-26.3-CTM-v12.zip` in your `resourcepacks` folder. It uses the OptiFine CTM format, which Continuity reads.
 
 ## Shaders

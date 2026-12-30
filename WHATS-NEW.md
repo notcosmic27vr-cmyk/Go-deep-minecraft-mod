@@ -2,6 +2,13 @@
 
 Newest first. New versions are tested with scripts first. The map, mod and shaders also run in the real 26.3 game, but each update may not have been tried there yet. If something breaks, send `logs/latest.log`.
 
+## December 30, 2026: up to date with Go Deep 0.1.8, mod 1.21.4
+
+- **To-do Board** has its new Go Deep recipe, on a tier 2 or better crafting table: 3 wood on top, then stick, wood, stick.
+- **Main Research Tree** has its new Go Deep recipe, on a tier 3 or better crafting table: 4 wood on top, then stick, 2 wood, stick, with 2 glass in the middle of the bottom row.
+- Both can still be made on a normal crafting table, now with logs, sticks and glass instead of recipes I made up.
+- Compared every block, item, recipe, research tree and texture in 0.1.7 and 0.1.8. Nothing else the mod uses changed. The rest of 0.1.8 is the bear's ground slam and removed mobs, and the mod has no mobs.
+
 ## December 28, 2026: Go Deep fire, mod 1.21.3, textures v12
 
 Go Deep's fire isn't a picture. It is made of small glowing cubes, so Minecraft's flames are now made of the same cubes.

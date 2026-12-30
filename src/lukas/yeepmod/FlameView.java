@@ -18,7 +18,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.Vec3;
 
-/** Draws Go Deep's fire with the numbers of its own particle systems (0.1.7): one game metre is two blocks. */
+/** Draws Go Deep's fire with the numbers of its own particle systems (0.1.8): one game metre is two blocks. */
 final class FlameView {
     private static final double TICK = .05, METRE = 2;
     private static final double[] RATE = {24, 10, 4, 12, 10};
